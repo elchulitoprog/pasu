@@ -31,7 +31,7 @@ npm run build
 npm run preview
 ```
 
-Para GitHub Pages el build usa base `/pasu/` (ver `.github/workflows/deploy-pages.yml`).
+Para GitHub Pages el build usa base `/pasu/` (ver `.github/workflows/deploy-pages.yml`). URL pública: [https://elchulitoprog.github.io/pasu/](https://elchulitoprog.github.io/pasu/). Tras `vite build`, el script `copy-spa-404.mjs` copia `index.html` a `404.html` para que rutas profundas del SPA (p. ej. `/pasu/agregar`) no devuelvan 404 en GitHub Pages.
 
 ## Stack
 
