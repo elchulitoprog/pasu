@@ -22,6 +22,7 @@ export function EditPage() {
           color: existing.color,
           category: existing.category,
           logoUrl: existing.logoUrl,
+          theme: existing.theme,
         }
       : null,
   )
@@ -53,6 +54,8 @@ export function EditPage() {
       merchant: form.merchant.trim(),
       number: form.number.trim(),
       barcodeFormat,
+      color: form.theme?.primary ?? form.color,
+      theme: form.theme,
     })
     navigate(`/tarjeta/${existing.id}`)
   }
