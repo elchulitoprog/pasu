@@ -1,6 +1,6 @@
 import { motion, useReducedMotion } from 'framer-motion'
-import type { CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
+import { cardThemeStyleVars } from '../lib/cardTheme'
 import { easeOut, pressable } from '../lib/motion'
 import type { WalletCard } from '../types'
 import styles from './WalletStack.module.css'
@@ -69,7 +69,7 @@ export function WalletStack({ cards, fanned, onToggleFan }: Props) {
               <MotionLink
                 to={`/tarjeta/${card.id}`}
                 className={styles.cardFace}
-                style={{ '--card-accent': card.color } as CSSProperties}
+                style={cardThemeStyleVars(card)}
                 onClick={(e) => {
                   if (!fanned) {
                     e.preventDefault()

@@ -41,7 +41,8 @@ export function AddPage() {
         number: result.text,
         merchant: result.merchant ?? f.merchant,
         nickname: result.nickname ?? f.nickname,
-        color: result.color ?? f.color,
+        color: result.theme?.primary ?? result.color ?? f.color,
+        theme: result.theme ?? f.theme,
         category: result.category ?? f.category,
       }))
       setShowEditDetails(!(result.merchant && result.nickname))
@@ -102,6 +103,8 @@ export function AddPage() {
       merchant: form.merchant.trim(),
       number: form.number.trim(),
       barcodeFormat,
+      color: form.theme?.primary ?? form.color,
+      theme: form.theme,
       createdAt: Date.now(),
     }
     save(card)

@@ -1,8 +1,8 @@
 import { motion, useReducedMotion } from 'framer-motion'
-import type { CSSProperties } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { BarcodeDisplay } from '../components/BarcodeDisplay'
 import { useCards } from '../hooks/useCards'
+import { cardThemeStyleVars } from '../lib/cardTheme'
 import { fadeUpVariants, pressable } from '../lib/motion'
 import { getCard } from '../storage/cards'
 import styles from './CardDetailPage.module.css'
@@ -36,11 +36,12 @@ export function CardDetailPage() {
     <div className={styles.page}>
       <motion.article
         className={styles.card}
-        style={{ '--accent': card.color } as CSSProperties}
+        style={cardThemeStyleVars(card)}
         variants={reduceMotion ? undefined : fadeUpVariants}
         initial={reduceMotion ? false : 'initial'}
         animate={reduceMotion ? undefined : 'animate'}
       >
+        <div className={styles.grain} aria-hidden />
         <div className={styles.strip} />
         <header className={styles.header}>
           {card.logoUrl ? (

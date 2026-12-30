@@ -5,80 +5,113 @@
 }
 
 .card {
-  border: 1px solid color-mix(in srgb, var(--accent, var(--pasu-accent)) 25%, var(--border));
+  position: relative;
+  border: 1px solid color-mix(in srgb, var(--accent, var(--pasu-accent)) 32%, rgba(28, 20, 16, 0.12));
   border-radius: var(--radius-xl);
   overflow: hidden;
   background: linear-gradient(
-    160deg,
-    var(--surface) 0%,
-    color-mix(in srgb, var(--wallet-interior) 60%, var(--accent, var(--pasu-accent))) 100%
+    152deg,
+    color-mix(in srgb, var(--accent-secondary, var(--accent)) 88%, #ffffff) 0%,
+    var(--accent, var(--pasu-accent)) 42%,
+    color-mix(in srgb, var(--accent) 68%, #1a1614) 100%
   );
   box-shadow:
-    0 2px 0 rgba(255, 255, 255, 0.5) inset,
-    var(--shadow-card-hover);
+    0 1px 0 rgba(255, 255, 255, 0.35) inset,
+    0 4px 12px rgba(28, 20, 16, 0.12),
+    0 18px 40px rgba(28, 20, 16, 0.16);
+}
+
+.grain {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.22;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.45'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
 }
 
 .strip {
-  height: 4px;
-  background: var(--accent, var(--pasu-accent));
+  position: relative;
+  z-index: 1;
+  height: 3px;
+  background: color-mix(in srgb, var(--card-text, #faf8f4) 35%, transparent);
+  opacity: 0.55;
 }
 
 .header {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: var(--space-md);
   padding: var(--space-xl) var(--space-lg) var(--space-md);
+  color: var(--card-text, #faf8f4);
 }
 
 .avatar {
-  width: 3rem;
-  height: 3rem;
+  width: 3.25rem;
+  height: 3.25rem;
   border-radius: var(--radius-md);
   display: grid;
   place-items: center;
   font-weight: 600;
   font-size: 1.25rem;
-  background: color-mix(in srgb, var(--accent, var(--pasu-accent)) 16%, var(--wallet-interior));
-  border: 1px solid color-mix(in srgb, var(--accent, var(--pasu-accent)) 22%, transparent);
+  letter-spacing: -0.03em;
+  background: color-mix(in srgb, var(--card-text, #fff) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--card-text, #fff) 28%, transparent);
+  box-shadow: 0 2px 8px rgba(28, 20, 16, 0.12);
 }
 
 .logo {
-  width: 3rem;
-  height: 3rem;
+  width: 3.25rem;
+  height: 3.25rem;
   object-fit: contain;
   border-radius: var(--radius-md);
-  border: 1px solid var(--border);
+  border: 1px solid color-mix(in srgb, var(--card-text, #fff) 22%, transparent);
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 2px 8px rgba(28, 20, 16, 0.1);
 }
 
 .nickname {
   margin: 0;
-  font-size: 1.125rem;
+  font-size: 1.25rem;
   font-weight: 600;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
 }
 
 .merchant {
-  margin: 0.2rem 0 0;
+  margin: 0.3rem 0 0;
   font-size: 0.875rem;
-  color: var(--muted);
+  font-weight: 500;
+  color: color-mix(in srgb, var(--card-text, #faf8f4) 78%, transparent);
+  letter-spacing: -0.01em;
 }
 
 .barcode {
-  padding: var(--space-sm) var(--space-lg) var(--space-lg);
-  background: var(--surface);
+  position: relative;
+  z-index: 1;
+  padding: var(--space-md) var(--space-lg) var(--space-lg);
+  background: #ffffff;
   margin: 0 var(--space-md) var(--space-md);
   border-radius: var(--radius-md);
-  border: 1px solid var(--border);
+  border: 1px solid rgba(28, 20, 16, 0.08);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 1) inset,
+    0 2px 10px rgba(28, 20, 16, 0.08);
 }
 
 .category {
+  position: relative;
+  z-index: 1;
   padding: 0 var(--space-lg) var(--space-lg);
   margin: 0;
   font-size: 0.6875rem;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--muted) 80%, var(--accent, var(--pasu-accent)));
+  color: color-mix(in srgb, var(--card-text, #faf8f4) 72%, transparent);
 }
 
 .actions {

@@ -3,6 +3,12 @@ export type Category = (typeof CATEGORIES)[number]
 
 export type BarcodeFormat = 'CODE128' | 'EAN13' | 'QR'
 
+export interface CardTheme {
+  primary: string
+  secondary?: string
+  text?: string
+}
+
 export interface WalletCard {
   id: string
   nickname: string
@@ -12,6 +18,7 @@ export interface WalletCard {
   color: string
   category: Category
   logoUrl?: string
+  theme?: CardTheme
   createdAt: number
 }
 
@@ -24,4 +31,9 @@ export const DEMO_CARD: Omit<WalletCard, 'id' | 'createdAt'> = {
   barcodeFormat: 'CODE128',
   color: '#F57C00',
   category: 'Membresía',
+  theme: {
+    primary: '#F57C00',
+    secondary: '#E65100',
+    text: '#faf8f4',
+  },
 }

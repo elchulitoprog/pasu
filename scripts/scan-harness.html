@@ -8,6 +8,7 @@
     <script type="module">
       import { createWorker } from 'tesseract.js'
       import { decodeFromImageElement } from '../src/lib/scan.ts'
+      import { extractCardThemeFromImage } from '../src/lib/cardTheme.ts'
       window.runOcrTest = async (dataUrl) => {
         const img = new Image()
         await new Promise((res, rej) => {
@@ -37,6 +38,15 @@
           img.src = dataUrl
         })
         return decodeFromImageElement(img)
+      }
+      window.runThemeTest = async (dataUrl) => {
+        const img = new Image()
+        await new Promise((res, rej) => {
+          img.onload = res
+          img.onerror = rej
+          img.src = dataUrl
+        })
+        return extractCardThemeFromImage(img)
       }
     </script>
   </body>
