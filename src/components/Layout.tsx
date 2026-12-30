@@ -1,7 +1,9 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Link, Outlet, useLocation } from 'react-router-dom'
-import { pageTransition, pageVariants } from '../lib/motion'
+import { pageTransition, pageVariants, pressable } from '../lib/motion'
 import styles from './Layout.module.css'
+
+const MotionLink = motion.create(Link)
 
 export function Layout() {
   const location = useLocation()
@@ -14,7 +16,18 @@ export function Layout() {
         <Link to="/" className={isHome ? `${styles.brand} ${styles.brandHome}` : styles.brand}>
           Pasu
         </Link>
-        {!isHome && (
+        {isHome ? (
+          <MotionLink
+            to="/agregar"
+            className={styles.addBtn}
+            aria-label="Agregar tarjeta"
+            {...(reduceMotion ? {} : pressable)}
+          >
+            <span className={styles.addIcon} aria-hidden>
+              +
+            </span>
+          </MotionLink>
+        ) : (
           <Link to="/" className={styles.back}>
             Inicio
           </Link>
