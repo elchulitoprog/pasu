@@ -38,6 +38,16 @@ export const fadeUpVariants: Variants = {
   },
 }
 
+export const walletRevealVariants: Variants = {
+  initial: { opacity: 0, y: 16, scale: 0.98 },
+  animate: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: { duration: 0.5, ease: easeOut },
+  },
+}
+
 /** Subtle press — disabled when user prefers reduced motion (handled by caller). */
 export const pressable = {
   whileHover: { y: -1 },

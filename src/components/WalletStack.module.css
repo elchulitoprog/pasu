@@ -1,0 +1,179 @@
+.stackWrap {
+  position: relative;
+  min-height: 13.5rem;
+  padding: var(--space-lg) var(--space-md) var(--space-md);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.stackHit {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  border-radius: var(--radius-lg);
+}
+
+.stack {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  max-width: 17.5rem;
+  height: 10.5rem;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.cardSlot {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 100%;
+  max-width: 17.5rem;
+  margin-left: -50%;
+  transform-origin: center bottom;
+  pointer-events: auto;
+}
+
+.cardFace {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  aspect-ratio: 1.586 / 1;
+  padding: var(--space-md) var(--space-lg);
+  border-radius: 0.65rem;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--surface) 92%, var(--card-accent, var(--pasu-accent))) 0%,
+    var(--surface) 55%,
+    color-mix(in srgb, var(--wallet-interior) 80%, var(--card-accent, var(--pasu-accent))) 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--card-accent, var(--pasu-accent)) 22%, var(--border));
+  text-decoration: none;
+  color: inherit;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.5) inset,
+    0 2px 4px rgba(28, 20, 16, 0.08),
+    0 12px 28px rgba(28, 20, 16, 0.14);
+  position: relative;
+  overflow: hidden;
+}
+
+.cardTexture {
+  position: absolute;
+  inset: 0;
+  opacity: 0.35;
+  background-image: repeating-linear-gradient(
+    -18deg,
+    transparent,
+    transparent 3px,
+    rgba(28, 20, 16, 0.03) 3px,
+    rgba(28, 20, 16, 0.03) 4px
+  );
+  pointer-events: none;
+}
+
+.cardStripe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--card-accent, var(--pasu-accent));
+}
+
+.cardBody {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  flex: 1;
+  min-height: 0;
+}
+
+.avatar {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.4rem;
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+  font-size: 0.875rem;
+  background: color-mix(in srgb, var(--card-accent, var(--pasu-accent)) 18%, var(--wallet-interior));
+  border: 1px solid color-mix(in srgb, var(--card-accent, var(--pasu-accent)) 28%, transparent);
+}
+
+.logo {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.4rem;
+  object-fit: contain;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.cardText {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.nickname {
+  font-weight: 600;
+  font-size: 0.875rem;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.merchant {
+  font-size: 0.75rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.category {
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--muted) 85%, var(--card-accent, var(--pasu-accent)));
+}
+
+.more {
+  margin: var(--space-sm) 0 0;
+  font-size: 0.75rem;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+  z-index: 2;
+}
+
+.fanToggle {
+  margin-top: var(--space-md);
+  background: none;
+  border: none;
+  color: var(--pasu-accent);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  padding: var(--space-sm) var(--space-md);
+  z-index: 2;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: color-mix(in srgb, var(--pasu-accent) 40%, transparent);
+}
+
+.fanToggle:hover {
+  color: var(--wallet-leather);
+}

@@ -5,16 +5,22 @@
 }
 
 .card {
-  border: 1px solid var(--border);
+  border: 1px solid color-mix(in srgb, var(--accent, var(--pasu-accent)) 25%, var(--border));
   border-radius: var(--radius-xl);
   overflow: hidden;
-  background: var(--surface);
-  box-shadow: var(--shadow-card-hover);
+  background: linear-gradient(
+    160deg,
+    var(--surface) 0%,
+    color-mix(in srgb, var(--wallet-interior) 60%, var(--accent, var(--pasu-accent))) 100%
+  );
+  box-shadow:
+    0 2px 0 rgba(255, 255, 255, 0.5) inset,
+    var(--shadow-card-hover);
 }
 
 .strip {
   height: 4px;
-  background: var(--accent, var(--text));
+  background: var(--accent, var(--pasu-accent));
 }
 
 .header {
@@ -32,8 +38,8 @@
   place-items: center;
   font-weight: 600;
   font-size: 1.25rem;
-  background: color-mix(in srgb, var(--accent, var(--text)) 14%, var(--bg));
-  border: 1px solid color-mix(in srgb, var(--accent, var(--text)) 18%, transparent);
+  background: color-mix(in srgb, var(--accent, var(--pasu-accent)) 16%, var(--wallet-interior));
+  border: 1px solid color-mix(in srgb, var(--accent, var(--pasu-accent)) 22%, transparent);
 }
 
 .logo {
@@ -59,16 +65,20 @@
 
 .barcode {
   padding: var(--space-sm) var(--space-lg) var(--space-lg);
+  background: var(--surface);
+  margin: 0 var(--space-md) var(--space-md);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
 }
 
 .category {
   padding: 0 var(--space-lg) var(--space-lg);
   margin: 0;
   font-size: 0.6875rem;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: color-mix(in srgb, var(--muted) 80%, var(--accent, var(--pasu-accent)));
 }
 
 .actions {
@@ -82,11 +92,11 @@
   text-align: center;
   padding: 0.9rem var(--space-lg);
   border-radius: var(--radius-md);
-  background: var(--text);
-  color: var(--surface);
+  background: var(--wallet-leather);
+  color: var(--wallet-interior);
   font-weight: 600;
   text-decoration: none;
-  box-shadow: var(--shadow-card);
+  box-shadow: 0 2px 8px rgba(28, 20, 16, 0.18);
 }
 
 .danger {

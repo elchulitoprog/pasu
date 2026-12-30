@@ -8,7 +8,7 @@ import { useCards } from '../hooks/useCards'
 import type { BarcodeFormat, WalletCard } from '../types'
 import styles from './AddPage.module.css'
 
-type Step = 'capture' | 'details'
+type Step = 'capture' | 'review'
 
 const emptyForm: CardFormValues = {
   nickname: '',
@@ -30,41 +30,62 @@ export function AddPage() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [barcodeFormat, setBarcodeFormat] = useState<BarcodeFormat>('CODE128')
   const [form, setForm] = useState<CardFormValues>(emptyForm)
+  const [showEditDetails, setShowEditDetails] = useState(false)
   const [manualNumber, setManualNumber] = useState('')
 
-  const processFile = useCallback(async (file: File | undefined) => {
-    if (!file) return
-    setScanning(true)
-    setScanError(null)
-    const url = URL.createObjectURL(file)
-    setPreviewUrl((prev) => {
-      if (prev) URL.revokeObjectURL(prev)
-      return url
-    })
-
-    const result = await decodeFromImageFile(file)
-    setScanning(false)
-
-    if (result) {
+  const applyScanResult = useCallback(
+    (result: NonNullable<Awaited<ReturnType<typeof decodeFromImageFile>>>) => {
       setBarcodeFormat(result.barcodeFormat)
-      setForm((f) => ({ ...f, number: result.text }))
-      setManualNumber(result.text)
-      setStep('details')
-    } else {
-      setScanError('No pudimos leer un código en la imagen. Ingresa el número manualmente.')
-      setStep('details')
-    }
-  }, [])
+      setForm((f) => ({
+        ...f,
+        number: result.text,
+        merchant: result.merchant ?? f.merchant,
+        nickname: result.nickname ?? f.nickname,
+        color: result.color ?? f.color,
+        category: result.category ?? f.category,
+      }))
+      setShowEditDetails(!(result.merchant && result.nickname))
+      setStep('review')
+      setScanError(null)
+    },
+    [],
+  )
+
+  const processFile = useCallback(
+    async (file: File | undefined) => {
+      if (!file) return
+      setScanning(true)
+      setScanError(null)
+      const url = URL.createObjectURL(file)
+      setPreviewUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev)
+        return url
+      })
+
+      const result = await decodeFromImageFile(file)
+      setScanning(false)
+
+      if (result) {
+        applyScanResult(result)
+      } else {
+        setScanError(
+          'No encontramos código ni número en la imagen. Prueba otra foto con buena luz o ingresa el número.',
+        )
+      }
+    },
+    [applyScanResult],
+  )
 
   const goManual = () => {
-    const num = manualNumber.trim() || form.number.trim()
+    const num = manualNumber.trim()
     if (!num) {
       setScanError('Escribe el número de membresía.')
       return
     }
     setBarcodeFormat(inferBarcodeFormat(num))
     setForm((f) => ({ ...f, number: num }))
-    setStep('details')
+    setShowEditDetails(true)
+    setStep('review')
     setScanError(null)
   }
 
@@ -118,11 +139,13 @@ export function AddPage() {
             Subir imagen
           </button>
 
-          {scanning && <p className={styles.status}>Leyendo código…</p>}
+          {scanning && <p className={styles.status}>Leyendo tarjeta…</p>}
+          {scanError && <p className={styles.error}>{scanError}</p>}
 
-          <div className={styles.manualBlock}>
+          <details className={styles.manualBlock}>
+            <summary>Ingresar número manualmente</summary>
             <label className={styles.manualLabel}>
-              <span>O ingresa el número manualmente</span>
+              <span>Número de membresía</span>
               <input
                 value={manualNumber}
                 onChange={(e) => setManualNumber(e.target.value)}
@@ -131,19 +154,52 @@ export function AddPage() {
               />
             </label>
             <button type="button" className={styles.secondary} onClick={goManual}>
-              Continuar sin escanear
+              Continuar sin foto
             </button>
-          </div>
+          </details>
         </section>
       )}
 
-      {step === 'details' && (
+      {step === 'review' && (
         <form className={styles.details} onSubmit={handleSave}>
           {previewUrl && (
             <img src={previewUrl} alt="Vista previa de la captura" className={styles.preview} />
           )}
+
+          {!showEditDetails && (
+            <div className={styles.summary} role="status">
+              <p className={styles.summaryTitle}>Listo para guardar</p>
+              <dl className={styles.summaryList}>
+                <div>
+                  <dt>Comercio</dt>
+                  <dd>{form.merchant || '—'}</dd>
+                </div>
+                <div>
+                  <dt>Apodo</dt>
+                  <dd>{form.nickname || '—'}</dd>
+                </div>
+                <div>
+                  <dt>Número</dt>
+                  <dd className={styles.mono}>{form.number}</dd>
+                </div>
+              </dl>
+            </div>
+          )}
+
           {scanError && <p className={styles.error}>{scanError}</p>}
-          <CardForm values={form} onChange={setForm} />
+
+          {showEditDetails ? (
+            <CardForm values={form} onChange={setForm} numberReadOnly={!!form.number} />
+          ) : (
+            <button
+              type="button"
+              className={styles.textBtn}
+              onClick={() => setShowEditDetails(true)}
+            >
+              Editar detalles
+            </button>
+          )}
+
           <button type="submit" className={styles.primary}>
             Guardar tarjeta
           </button>
@@ -152,6 +208,7 @@ export function AddPage() {
             className={styles.textBtn}
             onClick={() => {
               setStep('capture')
+              setShowEditDetails(false)
               setScanError(null)
             }}
           >

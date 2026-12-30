@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Pasu scan harness</title>
+  </head>
+  <body>
+    <script type="module">
+      import { createWorker } from 'tesseract.js'
+      import { decodeFromImageElement } from '../src/lib/scan.ts'
+      window.runOcrTest = async (dataUrl) => {
+        const img = new Image()
+        await new Promise((res, rej) => {
+          img.onload = res
+          img.onerror = rej
+          img.src = dataUrl
+        })
+        const w = img.naturalWidth
+        const h = img.naturalHeight
+        const c = document.createElement('canvas')
+        c.width = w
+        c.height = Math.round(h * 0.35)
+        const ctx = c.getContext('2d')
+        ctx.drawImage(img, 0, h * 0.18, w, h * 0.35, 0, 0, w, c.height)
+        const worker = await createWorker('spa+eng', undefined, { logger: () => {} })
+        const {
+          data: { text },
+        } = await worker.recognize(c)
+        await worker.terminate()
+        return text
+      }
+      window.runTest = async (dataUrl) => {
+        const img = new Image()
+        await new Promise((res, rej) => {
+          img.onload = res
+          img.onerror = rej
+          img.src = dataUrl
+        })
+        return decodeFromImageElement(img)
+      }
+    </script>
+  </body>
+</html>

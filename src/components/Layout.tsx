@@ -9,9 +9,9 @@ export function Layout() {
   const reduceMotion = useReducedMotion()
 
   return (
-    <div className={styles.shell}>
-      <header className={styles.header}>
-        <Link to="/" className={styles.brand}>
+    <div className={isHome ? `${styles.shell} ${styles.shellHome}` : styles.shell}>
+      <header className={isHome ? `${styles.header} ${styles.headerHome}` : styles.header}>
+        <Link to="/" className={isHome ? `${styles.brand} ${styles.brandHome}` : styles.brand}>
           Pasu
         </Link>
         {!isHome && (
@@ -23,7 +23,7 @@ export function Layout() {
       <AnimatePresence mode="wait" initial={false}>
         <motion.main
           key={location.pathname}
-          className={styles.main}
+          className={isHome ? `${styles.main} ${styles.mainHome}` : styles.main}
           variants={reduceMotion ? undefined : pageVariants}
           initial={reduceMotion ? false : 'initial'}
           animate={reduceMotion ? undefined : 'animate'}

@@ -1,6 +1,7 @@
 .page {
   display: flex;
   flex-direction: column;
+  padding-top: var(--space-xs);
 }
 
 .visuallyHidden {
@@ -15,17 +16,112 @@
   border: 0;
 }
 
-.hero {
-  padding: var(--space-md) 0 var(--space-lg);
+.wallet {
+  position: relative;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  box-shadow:
+    0 2px 0 color-mix(in srgb, var(--wallet-leather) 40%, #000),
+    0 20px 48px rgba(28, 20, 16, 0.22),
+    0 4px 12px rgba(28, 20, 16, 0.12);
+}
+
+.walletFold {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1.75rem;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--wallet-leather) 88%, #000) 0%,
+    var(--wallet-leather) 100%
+  );
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  z-index: 2;
+}
+
+.walletFold::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 8%;
+  right: 8%;
+  height: 3px;
+  background: color-mix(in srgb, var(--pasu-accent) 35%, transparent);
+  border-radius: 2px;
+}
+
+.walletLeather {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 120% 80% at 50% -20%, rgba(255, 255, 255, 0.06), transparent 50%),
+    repeating-linear-gradient(
+      92deg,
+      transparent,
+      transparent 2px,
+      rgba(0, 0, 0, 0.04) 2px,
+      rgba(0, 0, 0, 0.04) 3px
+    ),
+    linear-gradient(165deg, #3a302c 0%, var(--wallet-leather) 45%, #241e1b 100%);
+  z-index: 0;
+}
+
+.walletStitch {
+  position: absolute;
+  inset: 0.65rem 0.85rem 0.85rem;
+  border: 1px dashed color-mix(in srgb, var(--pasu-accent) 22%, transparent);
+  border-radius: calc(var(--radius-xl) - 0.35rem);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.walletInner {
+  position: relative;
+  z-index: 1;
+  margin: 1.85rem var(--space-md) var(--space-md);
+  background: var(--wallet-interior);
+  color: var(--wallet-interior-text);
+  border-radius: var(--radius-lg);
+  box-shadow:
+    inset 0 2px 8px rgba(28, 20, 16, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  min-height: 14rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.walletHead {
+  padding: var(--space-lg) var(--space-lg) var(--space-sm);
+  border-bottom: 1px solid color-mix(in srgb, var(--wallet-leather) 8%, var(--border));
+}
+
+.brandMark {
+  margin: 0 0 0.35rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--pasu-accent);
 }
 
 .tagline {
-  margin: 0 0 var(--space-lg);
-  font-size: 1rem;
+  margin: 0;
+  font-size: 0.9375rem;
   font-weight: 400;
   letter-spacing: -0.01em;
   color: var(--muted);
-  line-height: 1.55;
+  line-height: 1.5;
+}
+
+.walletFoot {
+  padding: var(--space-md) var(--space-lg) var(--space-lg);
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  border-top: 1px solid color-mix(in srgb, var(--wallet-leather) 8%, var(--border));
 }
 
 .primary {
@@ -35,25 +131,29 @@
   width: 100%;
   padding: 0.9rem var(--space-lg);
   border-radius: var(--radius-md);
-  background: var(--text);
-  color: var(--surface);
+  background: var(--wallet-leather);
+  color: var(--wallet-interior);
   font-weight: 600;
   font-size: 0.9375rem;
   letter-spacing: -0.01em;
   text-decoration: none;
-  box-shadow: var(--shadow-card);
-  transition: box-shadow 0.2s ease, background 0.2s ease;
+  box-shadow:
+    0 2px 6px rgba(28, 20, 16, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: box-shadow 0.2s ease, transform 0.18s ease;
 }
 
 .primary:hover {
-  box-shadow: var(--shadow-card-hover);
+  box-shadow:
+    0 4px 12px rgba(28, 20, 16, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
 .secondary {
   width: 100%;
   padding: 0.8rem var(--space-lg);
   border-radius: var(--radius-md);
-  border: 1px solid var(--border);
+  border: 1px solid color-mix(in srgb, var(--pasu-accent) 35%, var(--border));
   background: var(--surface);
   font-size: 0.875rem;
   font-weight: 500;
@@ -64,26 +164,26 @@
 }
 
 .secondary:hover {
-  border-color: color-mix(in srgb, var(--text) 18%, var(--border));
+  border-color: var(--pasu-accent);
 }
 
 .empty {
   text-align: center;
-  padding: var(--space-2xl) var(--space-md);
+  padding: var(--space-2xl) var(--space-lg);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--space-md);
-  border: 1px dashed var(--border);
-  border-radius: var(--radius-xl);
-  background: color-mix(in srgb, var(--surface) 70%, var(--bg));
-  margin-top: var(--space-sm);
+  flex: 1;
 }
 
-.emptyIcon {
-  color: var(--accent);
-  opacity: 0.85;
+.emptyPocket {
+  width: 4.5rem;
+  height: 3rem;
+  border: 1px dashed color-mix(in srgb, var(--pasu-accent) 40%, var(--border));
+  border-radius: 0.35rem;
   margin-bottom: var(--space-xs);
+  background: color-mix(in srgb, var(--pasu-accent) 6%, var(--wallet-interior));
 }
 
 .emptyTitle {
@@ -101,24 +201,14 @@
   line-height: 1.55;
 }
 
-.grid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--space-md);
-}
-
 .noMatch {
   text-align: center;
   color: var(--muted);
   font-size: 0.875rem;
-  padding: var(--space-2xl) 0;
+  padding: var(--space-2xl) var(--space-lg);
 }
 
 .demoLink {
-  margin-top: var(--space-xl);
   background: none;
   border: none;
   color: var(--muted);
@@ -131,5 +221,5 @@
 }
 
 .demoLink:hover {
-  color: var(--text);
+  color: var(--pasu-accent);
 }

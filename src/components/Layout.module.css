@@ -34,11 +34,30 @@
   transition: color 0.18s ease;
 }
 
-.back:hover {
-  color: var(--text);
-}
 
 .main {
   flex: 1;
   padding-bottom: var(--space-2xl);
+}
+
+.shellHome {
+  padding-top: env(safe-area-inset-top);
+}
+
+.headerHome {
+  border-bottom: none;
+  margin-bottom: 0;
+  padding-bottom: var(--space-sm);
+}
+
+.brandHome {
+  color: var(--wallet-leather);
+}
+
+.back:hover {
+  color: var(--pasu-accent);
+}
+
+.mainHome {
+  padding-bottom: var(--space-xl);
 }
