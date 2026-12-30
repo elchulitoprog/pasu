@@ -1,9 +1,10 @@
+import { syncThemePrimary } from '../lib/cardTheme'
 import { CATEGORIES, type Category, type WalletCard } from '../types'
 import styles from './CardForm.module.css'
 
 export type CardFormValues = Pick<
   WalletCard,
-  'nickname' | 'merchant' | 'number' | 'color' | 'category' | 'logoUrl'
+  'nickname' | 'merchant' | 'number' | 'color' | 'category' | 'logoUrl' | 'theme'
 >
 
 type Props = {
@@ -17,6 +18,14 @@ const PRESET_COLORS = ['#F57C00', '#E53935', '#1E88E5', '#43A047', '#8E24AA', '#
 export function CardForm({ values, onChange, numberReadOnly }: Props) {
   const set = <K extends keyof CardFormValues>(key: K, value: CardFormValues[K]) => {
     onChange({ ...values, [key]: value })
+  }
+
+  const pickColor = (color: string) => {
+    onChange({
+      ...values,
+      color,
+      theme: syncThemePrimary(values.theme, color),
+    })
   }
 
   return (
@@ -66,9 +75,42 @@ export function CardForm({ values, onChange, numberReadOnly }: Props) {
           ))}
         </div>
       </fieldset>
-      <label className={styles.field}>
-        <span>Color de tarjeta</span>
+      <fieldset className={styles.field}>
+        <legend>Color de tarjeta</legend>
+        {values.theme?.primary && (
+          <p className={styles.extractedLabel}>Extraído de la foto</p>
+        )}
         <div className={styles.colors}>
+          {values.theme?.primary && (
+            <button
+              type="button"
+              className={
+                values.color === values.theme.primary ? styles.swatchActive : styles.swatch
+              }
+              style={{ background: values.theme.primary }}
+              aria-label={`Primario ${values.theme.primary}`}
+              onClick={() => pickColor(values.theme!.primary)}
+            />
+          )}
+          {values.theme?.secondary && values.theme.secondary !== values.theme.primary && (
+            <button
+              type="button"
+              className={styles.swatchMuted}
+              style={{ background: values.theme.secondary }}
+              aria-label={`Secundario ${values.theme.secondary}`}
+              onClick={() =>
+                onChange({
+                  ...values,
+                  color: values.theme!.primary,
+                  theme: {
+                    ...values.theme!,
+                    secondary: values.theme!.secondary,
+                  },
+                })
+              }
+              title="Color secundario del gradiente"
+            />
+          )}
           {PRESET_COLORS.map((c) => (
             <button
               key={c}
@@ -76,18 +118,18 @@ export function CardForm({ values, onChange, numberReadOnly }: Props) {
               className={values.color === c ? styles.swatchActive : styles.swatch}
               style={{ background: c }}
               aria-label={c}
-              onClick={() => set('color', c)}
+              onClick={() => pickColor(c)}
             />
           ))}
           <input
             type="color"
             className={styles.colorInput}
             value={values.color}
-            onChange={(e) => set('color', e.target.value)}
+            onChange={(e) => pickColor(e.target.value)}
             aria-label="Elegir color"
           />
         </div>
-      </label>
+      </fieldset>
       <label className={styles.field}>
         <span>Logo (URL opcional)</span>
         <input
