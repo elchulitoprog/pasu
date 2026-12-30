@@ -16,25 +16,27 @@ export function renderBarcode(
   svg: SVGSVGElement,
   value: string,
   format: BarcodeFormat,
+  large = false,
 ): void {
   const text = format === 'EAN13' ? value.replace(/\D/g, '').slice(0, 13) : value
   const jsFormat = format === 'EAN13' ? 'EAN13' : 'CODE128'
+  const opts = {
+    format: jsFormat,
+    width: large ? 3 : 2,
+    height: large ? 96 : 72,
+    displayValue: false,
+    margin: large ? 2 : 8,
+    background: 'transparent',
+  }
   try {
-    JsBarcode(svg, text, {
-      format: jsFormat,
-      width: 2,
-      height: 72,
-      displayValue: false,
-      margin: 8,
-      background: 'transparent',
-    })
+    JsBarcode(svg, text, opts)
   } catch {
     JsBarcode(svg, text, {
       format: 'CODE128',
-      width: 2,
-      height: 72,
+      width: large ? 3 : 2,
+      height: large ? 96 : 72,
       displayValue: false,
-      margin: 8,
+      margin: large ? 2 : 8,
       background: 'transparent',
     })
   }

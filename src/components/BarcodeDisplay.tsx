@@ -5,59 +5,37 @@ import styles from './BarcodeDisplay.module.css'
 
 type Props = {
   value: string
-  format?: BarcodeFormat
+  format: BarcodeFormat
   large?: boolean
-  /** Show only the membership number (no barcode/QR rendering). */
-  numberOnly?: boolean
-  /** Apple Pass–style scan strip (soft panel, tight padding). */
-  passStyle?: boolean
 }
 
-export function BarcodeDisplay({ value, format = 'CODE128', large, numberOnly, passStyle }: Props) {
+export function BarcodeDisplay({ value, format, large }: Props) {
   const svgRef = useRef<SVGSVGElement>(null)
 
   useEffect(() => {
     const svg = svgRef.current
-    if (!svg || numberOnly) return
+    if (!svg) return
     svg.innerHTML = ''
     if (format === 'QR') {
       renderQrCode(svg, value, large ? 240 : 200)
     } else {
-      renderBarcode(svg, value, format)
+      renderBarcode(svg, value, format, large)
     }
-  }, [value, format, large, numberOnly])
-
-  const wrapClass = passStyle
-    ? `${large ? styles.wrapPassLarge : styles.wrapPass} ${large ? styles.wrapLarge : ''}`
-    : large
-      ? styles.wrapLarge
-      : styles.wrap
-  const numClass = passStyle ? styles.numberPass : styles.number
-  const numOnlyClass = passStyle ? styles.numberOnlyPass : styles.numberOnly
-
-  if (numberOnly) {
-    return (
-      <div className={wrapClass}>
-        <p className={numOnlyClass} aria-label={`Número de membresía ${value}`}>
-          {value}
-        </p>
-      </div>
-    )
-  }
+  }, [value, format, large])
 
   if (format === 'QR') {
     return (
-      <div className={wrapClass}>
+      <div className={large ? styles.wrapLarge : styles.wrap}>
         <svg ref={svgRef} className={styles.qrSvg} role="img" aria-label={`Código QR ${value}`} />
-        <span className={numClass}>{value}</span>
+        <span className={styles.number}>{value}</span>
       </div>
     )
   }
 
   return (
-    <div className={wrapClass}>
+    <div className={large ? styles.wrapLarge : styles.wrap}>
       <svg ref={svgRef} className={styles.svg} role="img" aria-label={`Código de barras ${value}`} />
-      <span className={numClass}>{value}</span>
+      <span className={styles.number}>{value}</span>
     </div>
   )
 }

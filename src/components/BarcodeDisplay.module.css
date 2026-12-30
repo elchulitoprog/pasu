@@ -11,25 +11,21 @@
   border: 1px solid var(--border);
 }
 
-.wrapPass,
-.wrapPassLarge {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.35rem;
-  width: 100%;
-  padding: 0.35rem 0.5rem 0.25rem;
-  background: transparent;
-  border: none;
-  border-radius: var(--pasu-radius-md, 12px);
-}
-
-.wrapPassLarge {
-  padding: 0.4rem 0.55rem 0.35rem;
-}
-
 .wrapLarge {
-  padding: 1.25rem 0.75rem;
+  padding: 0.35rem 0.2rem 0.4rem;
+  gap: 0.35rem;
+  border: none;
+  background: transparent;
+  border-radius: 0;
+}
+
+.wrapLarge .svg {
+  min-height: 5.5rem;
+}
+
+.wrapLarge .number {
+  font-size: 0.8125rem;
+  letter-spacing: 0.04em;
 }
 
 .svg,
@@ -38,11 +34,6 @@
   max-width: 100%;
   height: auto;
   color: #111;
-}
-
-.wrapPass .svg,
-.wrapPassLarge .svg {
-  max-height: 2.75rem;
 }
 
 .qrSvg {
@@ -54,39 +45,6 @@
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.06em;
   color: var(--text);
-}
-
-.numberPass {
-  font-size: 0.6875rem;
-  font-weight: 500;
-  font-family: ui-monospace, 'SF Mono', Menlo, Monaco, Consolas, monospace;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.08em;
-  color: var(--pasu-scan-fg, #1d1d1f);
-  opacity: 0.85;
-}
-
-.numberOnly {
-  margin: 0.5rem 0;
-  font-size: 1.35rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.12em;
-  text-align: center;
-  word-break: break-all;
-  color: #111;
-}
-
-.numberOnlyPass {
-  margin: 0.25rem 0;
-  font-size: 1.05rem;
-  font-weight: 600;
-  font-family: ui-monospace, 'SF Mono', Menlo, Monaco, Consolas, monospace;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.14em;
-  text-align: center;
-  word-break: break-all;
-  color: var(--pasu-scan-fg, #1d1d1f);
 }
 
 .qrFallback {
