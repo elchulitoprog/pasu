@@ -33,8 +33,10 @@ export function CardDetailPage() {
   const logoSrc = resolveCardLogo(card)
   const barcodeFormat = card.barcodeFormat ?? inferBarcodeFormat(card.number)
   const numberOnly = Boolean(card.barcodeOptional)
-  const headline = card.tier || card.nickname
-  const subline = card.tier ? card.nickname : card.category
+  const headline = card.merchant || card.nickname
+  const subline =
+    card.tier ??
+    (card.nickname && card.nickname !== card.merchant ? card.nickname : undefined)
 
   const handleDelete = () => {
     if (confirm('¿Eliminar esta tarjeta?')) {
@@ -57,16 +59,17 @@ export function CardDetailPage() {
         <div className={styles.grain} aria-hidden />
 
         <header className={styles.passHeader}>
-          <BrandLogo
-            src={logoSrc}
-            label={card.merchant || card.nickname}
-            className={styles.logo}
-            monogramClassName={styles.monogram}
-          />
-          <div className={styles.titles}>
-            <p className={styles.merchant}>{card.merchant}</p>
-            <h1 className={styles.headline}>{headline}</h1>
-            {card.tier ? <p className={styles.subline}>{subline}</p> : null}
+          <div className={styles.headerRow}>
+            <BrandLogo
+              src={logoSrc}
+              label={card.merchant || card.nickname}
+              className={styles.logo}
+              monogramClassName={styles.monogram}
+            />
+            <div className={styles.titles}>
+              <h1 className={styles.headline}>{headline}</h1>
+              {subline ? <p className={styles.subline}>{subline}</p> : null}
+            </div>
           </div>
         </header>
 

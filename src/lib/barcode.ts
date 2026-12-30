@@ -22,10 +22,10 @@ export function renderBarcode(
   const jsFormat = format === 'EAN13' ? 'EAN13' : 'CODE128'
   const opts = {
     format: jsFormat,
-    width: large ? 3 : 2,
-    height: large ? 96 : 72,
+    width: large ? 3.5 : 2,
+    height: large ? 120 : 72,
     displayValue: false,
-    margin: large ? 2 : 8,
+    margin: large ? 1 : 8,
     background: 'transparent',
   }
   try {
@@ -33,12 +33,19 @@ export function renderBarcode(
   } catch {
     JsBarcode(svg, text, {
       format: 'CODE128',
-      width: large ? 3 : 2,
-      height: large ? 96 : 72,
+      width: large ? 3.5 : 2,
+      height: large ? 120 : 72,
       displayValue: false,
-      margin: large ? 2 : 8,
+      margin: large ? 1 : 8,
       background: 'transparent',
     })
+  }
+  if (large) {
+    svg.removeAttribute('width')
+    svg.removeAttribute('height')
+    svg.style.width = '100%'
+    svg.style.maxWidth = '100%'
+    svg.style.height = 'auto'
   }
 }
 

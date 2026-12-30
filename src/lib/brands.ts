@@ -9,20 +9,38 @@ export type BrandEntry = {
   match: string[]
 }
 
+/** Resolve static assets under `public/` for the current Vite base (e.g. `/pasu/` on GitHub Pages). */
+export function publicAssetUrl(relativePath: string): string {
+  const base = import.meta.env.BASE_URL
+  const normalizedBase = base.endsWith('/') ? base : `${base}/`
+  const path = relativePath.replace(/^\//, '')
+  return `${normalizedBase}${path}`
+}
+
+/** Rewrite legacy absolute `/brands/...` URLs saved before GitHub Pages base support. */
+export function normalizeLogoUrl(url: string | undefined): string | undefined {
+  if (!url) return undefined
+  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) {
+    return url
+  }
+  if (url.startsWith('/')) return publicAssetUrl(url.slice(1))
+  return url
+}
+
 const REGISTRY: BrandEntry[] = [
   {
     id: 'latam',
-    logoUrl: '/brands/latam.svg',
+    logoUrl: publicAssetUrl('brands/latam.svg'),
     match: ['latam pass', 'latam'],
   },
   {
     id: 'costco',
-    logoUrl: '/brands/costco.svg',
+    logoUrl: publicAssetUrl('brands/costco.svg'),
     match: ['costco'],
   },
   {
     id: 'lacomer',
-    logoUrl: '/brands/lacomer.svg',
+    logoUrl: publicAssetUrl('brands/lacomer.svg'),
     match: ['la comer', 'lacomer', 'monedero naranja'],
   },
 ]
@@ -47,7 +65,8 @@ export function resolveCardLogo(card: {
   nickname?: string
   logoUrl?: string
 }): string | undefined {
-  if (card.logoUrl) return card.logoUrl
   const id = card.brandId ?? inferBrandId(card.merchant, card.nickname)
-  return logoUrlForBrandId(id)
+  const fromBrand = logoUrlForBrandId(id)
+  if (fromBrand) return fromBrand
+  return normalizeLogoUrl(card.logoUrl)
 }

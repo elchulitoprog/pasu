@@ -28,6 +28,59 @@
   letter-spacing: 0.04em;
 }
 
+.passWrap {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 8px 12px;
+  gap: 0;
+  background: transparent;
+  box-sizing: border-box;
+}
+
+.passWrap .svg {
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  flex: 1 1 auto;
+  min-height: 5.5rem;
+  max-height: 7.5rem;
+  display: block;
+  color: var(--pasu-scan-fg, #1d1d1f);
+}
+
+.passWrap .qrSvg {
+  width: 100%;
+  max-width: min(220px, 100%);
+  height: auto;
+  margin: 0 auto;
+  color: var(--pasu-scan-fg, #1d1d1f);
+}
+
+.passWrap .number {
+  margin-top: 4px;
+  text-align: center;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  color: var(--pasu-scan-fg, #1d1d1f);
+  line-height: 1.2;
+}
+
+.numberOnly {
+  margin: 0;
+  text-align: center;
+  font-size: 1.125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  color: var(--pasu-scan-fg, #1d1d1f);
+}
+
 .svg,
 .qrSvg {
   width: 100%;
