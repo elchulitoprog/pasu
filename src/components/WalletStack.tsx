@@ -9,51 +9,49 @@ import styles from './WalletStack.module.css'
 
 type Props = {
   cards: WalletCard[]
-  fanned: boolean
-  onToggleFan: () => void
+  expanded: boolean
+  onToggleExpand: () => void
 }
 
-const MAX_VISIBLE = 6
+const MAX_VISIBLE = 8
+const STRIP_HEIGHT = 64
+const PEEK = 13
+const GAP_EXPANDED = 10
+
 const MotionLink = motion.create(Link)
 
-function stackLayout(index: number, total: number, fanned: boolean) {
-  if (fanned) {
-    const mid = (total - 1) / 2
-    const spread = index - mid
-    return {
-      rotate: spread * 6,
-      x: spread * 28,
-      y: Math.abs(spread) * -4,
-      zIndex: index + 1,
-    }
+function stackOffset(index: number, expanded: boolean) {
+  if (expanded) {
+    return index * (STRIP_HEIGHT + GAP_EXPANDED)
   }
-  const depth = total - 1 - index
-  return {
-    rotate: -2.5 + index * 1.2,
-    x: index * 3,
-    y: depth * -10,
-    zIndex: index + 1,
-  }
+  return index * PEEK
 }
 
-export function WalletStack({ cards, fanned, onToggleFan }: Props) {
+function stackHeight(total: number, expanded: boolean) {
+  if (total === 0) return 0
+  if (expanded) {
+    return STRIP_HEIGHT + (total - 1) * (STRIP_HEIGHT + GAP_EXPANDED)
+  }
+  return STRIP_HEIGHT + (total - 1) * PEEK
+}
+
+export function WalletStack({ cards, expanded, onToggleExpand }: Props) {
   const reduceMotion = useReducedMotion()
   const visible = cards.slice(0, MAX_VISIBLE)
   const hiddenCount = cards.length - visible.length
+  const height = stackHeight(visible.length, expanded)
 
   return (
     <div className={styles.stackWrap}>
-      <motion.button
-        type="button"
-        className={styles.stackHit}
-        onClick={onToggleFan}
-        aria-expanded={fanned}
-        aria-label={fanned ? 'Cerrar tarjetas' : 'Abrir tarjetas en abanico'}
-        {...(reduceMotion ? {} : pressable)}
-      />
-      <ul className={styles.stack} aria-label="Tarjetas en la billetera">
+      <motion.ul
+        className={styles.stack}
+        style={{ height }}
+        aria-label="Tarjetas"
+        layout
+        transition={reduceMotion ? { duration: 0 } : { duration: 0.42, ease: easeOut }}
+      >
         {visible.map((card, index) => {
-          const layout = stackLayout(index, visible.length, fanned)
+          const y = stackOffset(index, expanded)
           const initial = card.nickname.trim().charAt(0).toUpperCase() || '?'
           const logoSrc = resolveCardLogo(card)
 
@@ -61,57 +59,65 @@ export function WalletStack({ cards, fanned, onToggleFan }: Props) {
             <motion.li
               key={card.id}
               className={styles.cardSlot}
-              animate={layout}
+              style={{ zIndex: visible.length - index }}
+              animate={{ y }}
               initial={false}
               transition={
                 reduceMotion
                   ? { duration: 0 }
-                  : { type: 'spring', stiffness: 380, damping: 32, mass: 0.85 }
+                  : { type: 'spring', stiffness: 420, damping: 34, mass: 0.82 }
               }
             >
               <MotionLink
                 to={`/tarjeta/${card.id}`}
-                className={styles.cardFace}
+                className={styles.strip}
                 style={cardThemeStyleVars(card) as CSSProperties}
                 onClick={(e) => {
-                  if (!fanned) {
+                  if (!expanded) {
                     e.preventDefault()
-                    onToggleFan()
+                    onToggleExpand()
                   }
                 }}
                 {...(reduceMotion ? {} : pressable)}
               >
-                <div className={styles.cardTexture} aria-hidden />
-                <div className={styles.cardStripe} aria-hidden />
-                <div className={styles.cardBody}>
-                  {logoSrc ? (
-                    <img src={logoSrc} alt="" className={styles.logo} />
-                  ) : (
-                    <span className={styles.avatar}>{initial}</span>
-                  )}
-                  <div className={styles.cardText}>
-                    <span className={styles.nickname}>{card.nickname}</span>
-                    <span className={styles.merchant}>{card.merchant}</span>
-                  </div>
-                </div>
-                <span className={styles.category}>{card.category}</span>
+                <span className={styles.stripSheen} aria-hidden />
+                {logoSrc ? (
+                  <img src={logoSrc} alt="" className={styles.logo} />
+                ) : (
+                  <span className={styles.avatar}>{initial}</span>
+                )}
+                <span className={styles.label}>{card.nickname}</span>
               </MotionLink>
             </motion.li>
           )
         })}
-      </ul>
-      {hiddenCount > 0 && (
-        <p className={styles.more}>+{hiddenCount} más en la billetera</p>
+      </motion.ul>
+
+      {!expanded && visible.length > 1 && (
+        <motion.button
+          type="button"
+          className={styles.expandHit}
+          onClick={onToggleExpand}
+          aria-expanded={expanded}
+          aria-label="Expandir tarjetas"
+          {...(reduceMotion ? {} : pressable)}
+        />
       )}
-      <motion.button
-        type="button"
-        className={styles.fanToggle}
-        onClick={onToggleFan}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.25, ease: easeOut }}
-      >
-        {fanned ? 'Cerrar tarjetas' : 'Abrir tarjeta'}
-      </motion.button>
+
+      {expanded && (
+        <motion.button
+          type="button"
+          className={styles.collapseBtn}
+          onClick={onToggleExpand}
+          initial={reduceMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.25, ease: easeOut }}
+        >
+          Cerrar
+        </motion.button>
+      )}
+
+      {hiddenCount > 0 && <p className={styles.more}>+{hiddenCount} más</p>}
     </div>
   )
 }
