@@ -3,7 +3,7 @@ import styles from './CardForm.module.css'
 
 export type CardFormValues = Pick<
   WalletCard,
-  'nickname' | 'merchant' | 'number' | 'color' | 'category' | 'logoUrl'
+  'nickname' | 'merchant' | 'number' | 'color' | 'category' | 'logoUrl' | 'memberName' | 'expiresAt'
 >
 
 type Props = {

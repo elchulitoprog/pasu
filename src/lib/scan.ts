@@ -7,6 +7,13 @@ import {
 import { createWorker, type Worker } from 'tesseract.js'
 import type { BarcodeFormat, Category } from '../types'
 import { inferBarcodeFormat } from './barcode'
+import { extractCardColorsFromCanvas, resolveCardColor } from './image-colors'
+import {
+  inferFromOcrText,
+  isGarbageDigitRun,
+  shouldPreferOcrNumberOverBarcode,
+  type MerchantHint,
+} from './scan-parse'
 
 export type ScanResult = {
   text: string
@@ -14,7 +21,10 @@ export type ScanResult = {
   merchant?: string
   nickname?: string
   color?: string
+  secondaryColor?: string
   category?: Category
+  memberName?: string
+  expiresAt?: string
   source: 'barcode' | 'ocr'
 }
 
@@ -153,16 +163,36 @@ function buildVariants(): Variant[] {
   return priority
 }
 
-async function decodeBarcodeFromImage(img: HTMLImageElement): Promise<ScanResult | null> {
+type BarcodeHit = {
+  text: string
+  barcodeFormat: BarcodeFormat
+}
+
+function normalizeBarcodeText(text: string): string {
+  const trimmed = text.trim()
+  const digits = trimmed.replace(/\s/g, '')
+  if (/^\d{13,16}$/.test(digits)) return digits
+  return trimmed
+}
+
+function barcodeLooksValid(hit: BarcodeHit): boolean {
+  if (hit.barcodeFormat === 'QR') return hit.text.length > 0
+  const digits = hit.text.replace(/\D/g, '')
+  if (!digits) return false
+  if (isGarbageDigitRun(digits)) return false
+  return digits.length >= 8 && digits.length <= 20
+}
+
+async function decodeBarcodeFromImage(img: HTMLImageElement): Promise<BarcodeHit | null> {
   const direct = await tryDecodeImageElement(img)
   if (direct) {
     const text = direct.getText().trim()
     if (text) {
-      return {
+      const hit: BarcodeHit = {
         text: normalizeBarcodeText(text),
         barcodeFormat: mapZxingFormat(direct.getBarcodeFormat()?.toString(), text),
-        source: 'barcode',
       }
+      if (barcodeLooksValid(hit)) return hit
     }
   }
 
@@ -173,114 +203,13 @@ async function decodeBarcodeFromImage(img: HTMLImageElement): Promise<ScanResult
     if (!result) continue
     const text = result.getText().trim()
     if (!text) continue
-    return {
+    const hit: BarcodeHit = {
       text: normalizeBarcodeText(text),
       barcodeFormat: mapZxingFormat(result.getBarcodeFormat()?.toString(), text),
-      source: 'barcode',
     }
+    if (barcodeLooksValid(hit)) return hit
   }
   return null
-}
-
-function normalizeBarcodeText(text: string): string {
-  const digits = text.replace(/\s/g, '')
-  if (/^\d{13,16}$/.test(digits)) return digits
-  return text.trim()
-}
-
-function extractMembershipNumber(text: string): string | null {
-  const runs = text.match(/\d{13,16}/g)
-  if (runs?.length) {
-    return [...runs].sort((a, b) => b.length - a.length)[0] ?? null
-  }
-  const loose = text.replace(/\D/g, '')
-  if (loose.length >= 13 && loose.length <= 16) return loose
-  if (loose.length > 16) {
-    const slice = loose.match(/\d{16}/)?.[0] ?? loose.match(/\d{13,16}/)?.[0]
-    return slice ?? null
-  }
-  return null
-}
-
-type MerchantHint = {
-  merchant: string
-  nickname: string
-  color: string
-  category: Category
-}
-
-const MERCHANT_KEYWORDS: { pattern: RegExp; hint: MerchantHint }[] = [
-  {
-    pattern: /monedero\s*naranja|naranja/i,
-    hint: {
-      merchant: 'La Comer',
-      nickname: 'Monedero Naranja',
-      color: '#F57C00',
-      category: 'Membresía',
-    },
-  },
-  {
-    pattern: /la\s*comer|lacomer/i,
-    hint: {
-      merchant: 'La Comer',
-      nickname: 'Monedero Naranja',
-      color: '#F57C00',
-      category: 'Membresía',
-    },
-  },
-  {
-    pattern: /city\s*fresko|fresko/i,
-    hint: {
-      merchant: 'City Fresko',
-      nickname: 'City Fresko',
-      color: '#E53935',
-      category: 'Membresía',
-    },
-  },
-  {
-    pattern: /city\s*market/i,
-    hint: {
-      merchant: 'City Market',
-      nickname: 'City Market',
-      color: '#1E88E5',
-      category: 'Membresía',
-    },
-  },
-  {
-    pattern: /sumesa/i,
-    hint: {
-      merchant: 'Sumesa',
-      nickname: 'Sumesa',
-      color: '#43A047',
-      category: 'Membresía',
-    },
-  },
-]
-
-function inferFromOcrText(text: string): Partial<ScanResult> {
-  const normalized = text.toLowerCase()
-  let merchantHint: MerchantHint | undefined
-  for (const { pattern, hint } of MERCHANT_KEYWORDS) {
-    if (pattern.test(normalized)) {
-      merchantHint = hint
-      break
-    }
-  }
-
-  const number = extractMembershipNumber(text)
-  const partial: Partial<ScanResult> = {}
-  if (number) {
-    partial.text = number
-    partial.barcodeFormat = inferBarcodeFormat(number)
-    partial.source = 'ocr'
-  }
-  if (merchantHint) {
-    partial.merchant = merchantHint.merchant
-    partial.nickname = merchantHint.nickname
-    partial.color = merchantHint.color
-    partial.category = merchantHint.category
-  }
-  return partial
 }
 
 async function withOcrWorker<T>(fn: (worker: Worker) => Promise<T>): Promise<T> {
@@ -294,6 +223,7 @@ async function withOcrWorker<T>(fn: (worker: Worker) => Promise<T>): Promise<T> 
 
 async function runOcrOnImage(img: HTMLImageElement): Promise<string> {
   const crops: Variant[] = [
+    { scale: 1, region: 'full', enhance: false },
     { scale: 1, region: 'card', enhance: true },
     { scale: 1.5, region: 'card', enhance: true },
     { scale: 1, region: 'center', enhance: true },
@@ -313,19 +243,54 @@ async function runOcrOnImage(img: HTMLImageElement): Promise<string> {
   })
 }
 
-function mergeScan(barcode: ScanResult | null, ocrPartial: Partial<ScanResult>): ScanResult | null {
-  const text = barcode?.text ?? ocrPartial.text
+function mergeScan(
+  barcode: BarcodeHit | null,
+  ocrFields: ReturnType<typeof inferFromOcrText>,
+  imageColors: ReturnType<typeof extractCardColorsFromCanvas>,
+): ScanResult | null {
+  const ocrNumber = ocrFields.membershipNumber
+  let text: string | undefined
+  let source: 'barcode' | 'ocr' = 'barcode'
+  let barcodeFormat: BarcodeFormat = 'CODE128'
+
+  if (barcode && ocrNumber && shouldPreferOcrNumberOverBarcode(barcode.text, ocrNumber)) {
+    text = ocrNumber
+    source = 'ocr'
+    barcodeFormat = inferBarcodeFormat(ocrNumber)
+  } else if (barcode) {
+    text = barcode.text
+    source = 'barcode'
+    barcodeFormat = barcode.barcodeFormat
+  } else if (ocrNumber) {
+    text = ocrNumber
+    source = 'ocr'
+    barcodeFormat = inferBarcodeFormat(ocrNumber)
+  }
+
   if (!text) return null
 
-  const barcodeFormat = barcode?.barcodeFormat ?? ocrPartial.barcodeFormat ?? inferBarcodeFormat(text)
+  const merchantHint: MerchantHint | undefined =
+    ocrFields.merchant
+      ? {
+          merchant: ocrFields.merchant,
+          nickname: ocrFields.nickname!,
+          color: ocrFields.color!,
+          secondaryColor: ocrFields.secondaryColor,
+          category: ocrFields.category!,
+        }
+      : undefined
+
   return {
     text,
     barcodeFormat,
-    merchant: ocrPartial.merchant,
-    nickname: ocrPartial.nickname,
-    color: ocrPartial.color,
-    category: ocrPartial.category ?? 'Membresía',
-    source: barcode ? 'barcode' : 'ocr',
+    merchant: merchantHint?.merchant,
+    nickname: merchantHint?.nickname,
+    color: resolveCardColor(imageColors, merchantHint),
+    secondaryColor: imageColors?.secondary ?? merchantHint?.secondaryColor,
+    category: merchantHint?.category ?? 'Membresía',
+    memberName: ocrFields.memberName,
+    expiresAt: ocrFields.expiresAt,
+    source,
   }
 }
 
@@ -340,12 +305,15 @@ export async function decodeFromImageFile(file: File): Promise<ScanResult | null
 }
 
 export async function decodeFromImageElement(img: HTMLImageElement): Promise<ScanResult | null> {
+  const colorCanvas = renderVariant(img, { scale: 1, region: 'card', enhance: false })
+  const imageColors = extractCardColorsFromCanvas(colorCanvas)
+
   const [barcode, ocrText] = await Promise.all([
     decodeBarcodeFromImage(img),
     runOcrOnImage(img).catch(() => ''),
   ])
-  const ocrPartial = inferFromOcrText(ocrText)
-  return mergeScan(barcode, ocrPartial)
+  const ocrFields = inferFromOcrText(ocrText)
+  return mergeScan(barcode, ocrFields, imageColors)
 }
 
 function loadImage(src: string): Promise<HTMLImageElement> {

@@ -10,12 +10,16 @@ import styles from './AddPage.module.css'
 
 type Step = 'capture' | 'review'
 
-const emptyForm: CardFormValues = {
-  nickname: '',
-  merchant: '',
-  number: '',
-  color: '#F57C00',
-  category: 'Membresía',
+function blankForm(): CardFormValues {
+  return {
+    nickname: '',
+    merchant: '',
+    number: '',
+    color: '#212121',
+    category: 'Membresía',
+    memberName: '',
+    expiresAt: '',
+  }
 }
 
 export function AddPage() {
@@ -29,22 +33,36 @@ export function AddPage() {
   const [scanError, setScanError] = useState<string | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [barcodeFormat, setBarcodeFormat] = useState<BarcodeFormat>('CODE128')
-  const [form, setForm] = useState<CardFormValues>(emptyForm)
+  const [scanSource, setScanSource] = useState<'barcode' | 'ocr' | null>(null)
+  const [secondaryColor, setSecondaryColor] = useState<string | undefined>()
+  const [form, setForm] = useState<CardFormValues>(blankForm)
   const [showEditDetails, setShowEditDetails] = useState(false)
   const [manualNumber, setManualNumber] = useState('')
+
+  const resetForNewCapture = useCallback(() => {
+    setForm(blankForm())
+    setBarcodeFormat('CODE128')
+    setScanSource(null)
+    setSecondaryColor(undefined)
+    setShowEditDetails(false)
+    setScanError(null)
+  }, [])
 
   const applyScanResult = useCallback(
     (result: NonNullable<Awaited<ReturnType<typeof decodeFromImageFile>>>) => {
       setBarcodeFormat(result.barcodeFormat)
-      setForm((f) => ({
-        ...f,
+      setScanSource(result.source)
+      setSecondaryColor(result.secondaryColor)
+      setForm({
+        nickname: result.nickname ?? '',
+        merchant: result.merchant ?? '',
         number: result.text,
-        merchant: result.merchant ?? f.merchant,
-        nickname: result.nickname ?? f.nickname,
-        color: result.color ?? f.color,
-        category: result.category ?? f.category,
-      }))
-      setShowEditDetails(!(result.merchant && result.nickname))
+        color: result.color ?? '#212121',
+        category: result.category ?? 'Membresía',
+        memberName: result.memberName ?? '',
+        expiresAt: result.expiresAt ?? '',
+      })
+      setShowEditDetails(false)
       setStep('review')
       setScanError(null)
     },
@@ -54,8 +72,8 @@ export function AddPage() {
   const processFile = useCallback(
     async (file: File | undefined) => {
       if (!file) return
+      resetForNewCapture()
       setScanning(true)
-      setScanError(null)
       const url = URL.createObjectURL(file)
       setPreviewUrl((prev) => {
         if (prev) URL.revokeObjectURL(prev)
@@ -73,7 +91,7 @@ export function AddPage() {
         )
       }
     },
-    [applyScanResult],
+    [applyScanResult, resetForNewCapture],
   )
 
   const goManual = () => {
@@ -82,8 +100,9 @@ export function AddPage() {
       setScanError('Escribe el número de membresía.')
       return
     }
+    resetForNewCapture()
     setBarcodeFormat(inferBarcodeFormat(num))
-    setForm((f) => ({ ...f, number: num }))
+    setForm({ ...blankForm(), number: num })
     setShowEditDetails(true)
     setStep('review')
     setScanError(null)
@@ -97,16 +116,23 @@ export function AddPage() {
     }
     const card: WalletCard = {
       id: newCardId(),
-      ...form,
       nickname: form.nickname.trim(),
       merchant: form.merchant.trim(),
       number: form.number.trim(),
       barcodeFormat,
+      color: form.color,
+      secondaryColor,
+      category: form.category,
+      memberName: form.memberName?.trim() || undefined,
+      expiresAt: form.expiresAt?.trim() || undefined,
+      logoUrl: form.logoUrl,
       createdAt: Date.now(),
     }
     save(card)
     navigate(`/tarjeta/${card.id}`)
   }
+
+  const hasScanSummary = Boolean(form.number)
 
   return (
     <div className={styles.page}>
@@ -166,9 +192,9 @@ export function AddPage() {
             <img src={previewUrl} alt="Vista previa de la captura" className={styles.preview} />
           )}
 
-          {!showEditDetails && (
+          {hasScanSummary && !showEditDetails && (
             <div className={styles.summary} role="status">
-              <p className={styles.summaryTitle}>Listo para guardar</p>
+              <p className={styles.summaryTitle}>Revisa los datos detectados</p>
               <dl className={styles.summaryList}>
                 <div>
                   <dt>Comercio</dt>
@@ -182,6 +208,30 @@ export function AddPage() {
                   <dt>Número</dt>
                   <dd className={styles.mono}>{form.number}</dd>
                 </div>
+                {form.memberName ? (
+                  <div>
+                    <dt>Titular</dt>
+                    <dd>{form.memberName}</dd>
+                  </div>
+                ) : null}
+                {form.expiresAt ? (
+                  <div>
+                    <dt>Vencimiento</dt>
+                    <dd>{form.expiresAt}</dd>
+                  </div>
+                ) : null}
+                {scanSource ? (
+                  <div>
+                    <dt>Lectura</dt>
+                    <dd>
+                      {barcodeFormat === 'QR'
+                        ? 'Código QR'
+                        : scanSource === 'barcode'
+                          ? 'Código de barras'
+                          : 'OCR'}
+                    </dd>
+                  </div>
+                ) : null}
               </dl>
             </div>
           )}
@@ -208,8 +258,7 @@ export function AddPage() {
             className={styles.textBtn}
             onClick={() => {
               setStep('capture')
-              setShowEditDetails(false)
-              setScanError(null)
+              resetForNewCapture()
             }}
           >
             Volver a escanear

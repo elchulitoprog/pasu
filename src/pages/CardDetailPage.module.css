@@ -9,9 +9,9 @@
   border-radius: var(--radius-xl);
   overflow: hidden;
   background: linear-gradient(
-    160deg,
-    var(--surface) 0%,
-    color-mix(in srgb, var(--wallet-interior) 60%, var(--accent, var(--pasu-accent))) 100%
+    145deg,
+    color-mix(in srgb, var(--accent-2, var(--accent)) 22%, var(--surface)) 0%,
+    color-mix(in srgb, var(--wallet-interior) 55%, var(--accent, var(--pasu-accent))) 100%
   );
   box-shadow:
     0 2px 0 rgba(255, 255, 255, 0.5) inset,
@@ -60,6 +60,18 @@
 .merchant {
   margin: 0.2rem 0 0;
   font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.memberName {
+  margin: 0.35rem 0 0;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.expires {
+  margin: 0.15rem 0 0;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 

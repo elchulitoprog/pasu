@@ -22,6 +22,8 @@ export function EditPage() {
           color: existing.color,
           category: existing.category,
           logoUrl: existing.logoUrl,
+          memberName: existing.memberName ?? '',
+          expiresAt: existing.expiresAt ?? '',
         }
       : null,
   )

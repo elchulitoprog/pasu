@@ -15,10 +15,16 @@
   padding: 1.25rem 0.75rem;
 }
 
-.svg {
+.svg,
+.qrSvg {
   width: 100%;
   max-width: 100%;
   height: auto;
+  color: #111;
+}
+
+.qrSvg {
+  max-width: min(240px, 100%);
 }
 
 .number {

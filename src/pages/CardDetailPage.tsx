@@ -36,7 +36,12 @@ export function CardDetailPage() {
     <div className={styles.page}>
       <motion.article
         className={styles.card}
-        style={{ '--accent': card.color } as CSSProperties}
+        style={
+          {
+            '--accent': card.color,
+            '--accent-2': card.secondaryColor ?? card.color,
+          } as CSSProperties
+        }
         variants={reduceMotion ? undefined : fadeUpVariants}
         initial={reduceMotion ? false : 'initial'}
         animate={reduceMotion ? undefined : 'animate'}
@@ -51,6 +56,8 @@ export function CardDetailPage() {
           <div>
             <h1 className={styles.nickname}>{card.nickname}</h1>
             <p className={styles.merchant}>{card.merchant}</p>
+            {card.memberName ? <p className={styles.memberName}>{card.memberName}</p> : null}
+            {card.expiresAt ? <p className={styles.expires}>Vence {card.expiresAt}</p> : null}
           </div>
         </header>
         <div className={styles.barcode}>

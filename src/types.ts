@@ -10,7 +10,11 @@ export interface WalletCard {
   number: string
   barcodeFormat: BarcodeFormat
   color: string
+  /** Optional second accent for card gradients. */
+  secondaryColor?: string
   category: Category
+  memberName?: string
+  expiresAt?: string
   logoUrl?: string
   createdAt: number
 }
