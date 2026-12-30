@@ -29,7 +29,7 @@ export function contrastTextOn(hex: string): string {
   const rgb = hexToRgb(hex)
   if (!rgb) return '#1a1614'
   const L = relativeLuminance(rgb.r, rgb.g, rgb.b)
-  return L > 0.45 ? '#1a1614' : '#faf8f4'
+  return L > 0.42 ? '#1d1d1f' : '#f5f5f7'
 }
 
 function saturation(r: number, g: number, b: number): number {

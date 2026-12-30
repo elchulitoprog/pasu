@@ -1,14 +1,15 @@
 import { motion, useReducedMotion } from 'framer-motion'
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
+import { BrandLogo } from './BrandLogo'
 import { resolveCardLogo } from '../lib/brands'
 import { cardThemeStyleVars } from '../lib/cardTheme'
 import { pressable } from '../lib/motion'
 import type { WalletCard } from '../types'
 import styles from './AppleWalletStack.module.css'
 
-const STRIP_VISIBLE = 80
-const STRIP_OVERLAP = 56
+const STRIP_VISIBLE = 84
+const STRIP_OVERLAP = 58
 
 type Props = {
   cards: WalletCard[]
@@ -24,8 +25,8 @@ export function AppleWalletStack({ cards }: Props) {
     <ul className={styles.stack} aria-label="Tarjetas guardadas">
       {ordered.map((card, index) => {
         const logoSrc = resolveCardLogo(card)
-        const initial = card.nickname.trim().charAt(0).toUpperCase() || '?'
-        const rightLabel = card.tier ?? card.category ?? card.nickname
+        const rightLabel = card.tier ?? card.category ?? ''
+        const monogramLabel = card.merchant || card.nickname
 
         return (
           <motion.li
@@ -38,9 +39,9 @@ export function AppleWalletStack({ cards }: Props) {
                 '--strip-height': `${STRIP_VISIBLE}px`,
               } as CSSProperties
             }
-            initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+            initial={reduceMotion ? false : { opacity: 0, y: 14 }}
             animate={reduceMotion ? undefined : { opacity: 1, y: 0 }}
-            transition={{ delay: index * 0.04, duration: 0.35 }}
+            transition={{ delay: index * 0.05, duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
           >
             <MotionLink
               to={`/tarjeta/${card.id}`}
@@ -49,12 +50,16 @@ export function AppleWalletStack({ cards }: Props) {
               {...(reduceMotion ? {} : pressable)}
             >
               <div className={styles.stripInner}>
-                {logoSrc ? (
-                  <img src={logoSrc} alt="" className={styles.logo} />
-                ) : (
-                  <span className={styles.avatar}>{initial}</span>
-                )}
-                <span className={styles.label}>{rightLabel}</span>
+                <div className={styles.brandRow}>
+                  <BrandLogo
+                    src={logoSrc}
+                    label={monogramLabel}
+                    className={styles.logo}
+                    monogramClassName={styles.avatar}
+                  />
+                  <span className={styles.wordmark}>{card.merchant || card.nickname}</span>
+                </div>
+                {rightLabel ? <span className={styles.label}>{rightLabel}</span> : null}
               </div>
             </MotionLink>
           </motion.li>

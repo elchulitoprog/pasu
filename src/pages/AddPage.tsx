@@ -195,7 +195,9 @@ export function AddPage() {
             Subir imagen
           </button>
 
-          {scanning && <p className={styles.status}>Leyendo tarjeta…</p>}
+          {scanning && (
+            <p className={`${styles.status} ${styles.statusPulse}`}>Leyendo…</p>
+          )}
           {scanError && <p className={styles.error}>{scanError}</p>}
 
           <details className={styles.manualBlock}>

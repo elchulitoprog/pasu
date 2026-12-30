@@ -1,6 +1,8 @@
 import { motion, useReducedMotion } from 'framer-motion'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useState } from 'react'
 import { BarcodeDisplay } from '../components/BarcodeDisplay'
+import { BrandLogo } from '../components/BrandLogo'
 import { useCards } from '../hooks/useCards'
 import { resolveCardLogo } from '../lib/brands'
 import { inferBarcodeFormat } from '../lib/barcode'
@@ -17,10 +19,11 @@ export function CardDetailPage() {
   const { remove } = useCards()
   const card = id ? getCard(id) : undefined
   const reduceMotion = useReducedMotion()
+  const [menuOpen, setMenuOpen] = useState(false)
 
   if (!card) {
     return (
-      <div className={styles.page}>
+      <div className={styles.canvas}>
         <p>Tarjeta no encontrada.</p>
         <Link to="/">Volver al inicio</Link>
       </div>
@@ -30,67 +33,101 @@ export function CardDetailPage() {
   const logoSrc = resolveCardLogo(card)
   const barcodeFormat = card.barcodeFormat ?? inferBarcodeFormat(card.number)
   const numberOnly = Boolean(card.barcodeOptional)
+  const headline = card.tier || card.nickname
+  const subline = card.tier ? card.nickname : card.category
 
   const handleDelete = () => {
     if (confirm('¿Eliminar esta tarjeta?')) {
       remove(card.id)
       navigate('/')
     }
+    setMenuOpen(false)
   }
 
   return (
-    <div className={styles.page}>
+    <div className={styles.canvas}>
       <motion.article
-        className={styles.card}
+        className={styles.pass}
         style={cardThemeStyleVars(card)}
         variants={reduceMotion ? undefined : fadeUpVariants}
         initial={reduceMotion ? false : 'initial'}
         animate={reduceMotion ? undefined : 'animate'}
       >
+        <div className={styles.shine} aria-hidden />
         <div className={styles.grain} aria-hidden />
-        <div className={styles.strip} />
-        <header className={styles.header}>
-          {logoSrc ? (
-            <img src={logoSrc} alt="" className={styles.logo} />
-          ) : (
-            <span className={styles.avatar}>{card.nickname.charAt(0)}</span>
-          )}
-          <div>
-            <h1 className={styles.nickname}>{card.nickname}</h1>
+
+        <header className={styles.passHeader}>
+          <BrandLogo
+            src={logoSrc}
+            label={card.merchant || card.nickname}
+            className={styles.logo}
+            monogramClassName={styles.monogram}
+          />
+          <div className={styles.titles}>
             <p className={styles.merchant}>{card.merchant}</p>
-            {card.tier ? <span className={styles.tierBadge}>{card.tier}</span> : null}
-            {card.memberName ? <p className={styles.memberName}>{card.memberName}</p> : null}
-            {card.expiresAt ? <p className={styles.expires}>Vence {card.expiresAt}</p> : null}
-            {card.memberSince ? (
-              <p className={styles.expires}>Miembro desde {card.memberSince}</p>
-            ) : null}
+            <h1 className={styles.headline}>{headline}</h1>
+            {card.tier ? <p className={styles.subline}>{subline}</p> : null}
           </div>
         </header>
-        <div className={styles.barcode}>
+
+        <div className={styles.identity}>
+          {card.memberName ? <p className={styles.memberName}>{card.memberName}</p> : null}
+          {card.expiresAt ? (
+            <p className={styles.meta}>Vence {card.expiresAt}</p>
+          ) : card.memberSince ? (
+            <p className={styles.meta}>Miembro desde {card.memberSince}</p>
+          ) : null}
+        </div>
+
+        <footer className={styles.scanZone}>
           <BarcodeDisplay
             value={card.number}
             format={barcodeFormat}
             large
             numberOnly={numberOnly}
+            passStyle
           />
-        </div>
-        <p className={styles.category}>{card.category}</p>
+        </footer>
       </motion.article>
 
-      <div className={styles.actions}>
+      <div className={styles.toolbar}>
         <MotionLink
           to={`/tarjeta/${card.id}/editar`}
-          className={styles.primary}
+          className={styles.toolBtn}
+          aria-label="Editar"
           {...(reduceMotion ? {} : pressable)}
         >
-          Editar
+          <span className={styles.toolIcon} aria-hidden>
+            ✎
+          </span>
         </MotionLink>
-        <button type="button" className={styles.danger} onClick={handleDelete}>
-          Eliminar
+        <button
+          type="button"
+          className={styles.toolBtn}
+          aria-label="Más acciones"
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen((o) => !o)}
+        >
+          <span className={styles.toolIcon} aria-hidden>
+            ⋯
+          </span>
         </button>
       </div>
 
-      <p className={styles.tip}>Aumenta el brillo de la pantalla para facilitar el escaneo en caja.</p>
+      {menuOpen ? (
+        <div className={styles.sheet} role="menu">
+          <button type="button" className={styles.sheetDanger} onClick={handleDelete}>
+            Eliminar tarjeta
+          </button>
+          <button type="button" className={styles.sheetCancel} onClick={() => setMenuOpen(false)}>
+            Cancelar
+          </button>
+        </div>
+      ) : null}
+
+      <p className={styles.tip}>
+        Aumenta el brillo de la pantalla para facilitar el escaneo en caja.
+      </p>
     </div>
   )
 }

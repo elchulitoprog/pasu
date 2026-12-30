@@ -58,9 +58,12 @@ export const DEMO_CARDS: Omit<WalletCard, 'id' | 'createdAt'>[] = [
     barcodeFormat: 'CODE128',
     color: '#003366',
     secondaryColor: '#E4A826',
-    theme: { primary: '#003366', secondary: '#E4A826', text: '#faf8f4' },
+    theme: { primary: '#003366', secondary: '#E4A826', text: '#f5f5f7' },
     category: 'Membresía',
     brandId: 'costco',
+    memberName: 'EGOR TEST',
+    tier: 'Dorado Ejecutivo',
+    expiresAt: 'Mayo 2027',
   },
   {
     nickname: 'Monedero Naranja',

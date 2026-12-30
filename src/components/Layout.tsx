@@ -7,13 +7,13 @@ export function Layout() {
   const location = useLocation()
   const isHome = location.pathname === '/' || location.pathname === ''
   const isCardDetail = /^\/tarjeta\/[^/]+$/.test(location.pathname)
+  const isAdd = location.pathname === '/agregar'
+  const isPremiumShell = isHome || isCardDetail || isAdd
   const reduceMotion = useReducedMotion()
 
-  const shellClass = isHome
-    ? `${styles.shell} ${styles.shellHome}`
-    : isCardDetail
-      ? `${styles.shell} ${styles.shellDetail}`
-      : styles.shell
+  const shellClass = isPremiumShell
+    ? `${styles.shell} ${styles.shellPremium}${isHome ? ` ${styles.shellHome}` : ''}${isCardDetail ? ` ${styles.shellDetail}` : ''}${isAdd ? ` ${styles.shellAdd}` : ''}`
+    : styles.shell
 
   const variants = isCardDetail ? detailPageVariants : pageVariants
   const transition = isCardDetail ? detailPageTransition : pageTransition

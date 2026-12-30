@@ -1,4 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 32" role="img" aria-label="LATAM">
-  <rect width="120" height="32" rx="4" fill="#1a0a2e"/>
-  <text x="60" y="22" text-anchor="middle" font-family="system-ui,sans-serif" font-size="14" font-weight="700" fill="#c9a227" letter-spacing="0.08em">LATAM</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 36" role="img" aria-label="LATAM">
+  <rect width="128" height="36" rx="6" fill="#100820"/>
+  <rect x="8" y="8" width="4" height="20" rx="1" fill="#c9a227"/>
+  <text x="64" y="24" text-anchor="middle" font-family="Helvetica Neue,Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#e8d5a3" letter-spacing="0.12em">LATAM</text>
 </svg>

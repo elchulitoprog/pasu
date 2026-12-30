@@ -34,7 +34,7 @@
   --space-xl: 1.5rem;
   --space-2xl: 2rem;
 
-  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-family: var(--pasu-font, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif);
   line-height: 1.5;
   font-weight: 400;
   color: var(--text);

@@ -16,8 +16,10 @@ export const detailPageVariants: Variants = {
 }
 
 export const detailPageTransition: Transition = {
-  duration: 0.38,
-  ease: easeOut,
+  type: 'spring',
+  stiffness: 380,
+  damping: 34,
+  mass: 0.82,
 }
 
 export const pageTransition: Transition = {

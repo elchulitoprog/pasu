@@ -9,9 +9,11 @@ type Props = {
   large?: boolean
   /** Show only the membership number (no barcode/QR rendering). */
   numberOnly?: boolean
+  /** Apple Pass–style scan strip (soft panel, tight padding). */
+  passStyle?: boolean
 }
 
-export function BarcodeDisplay({ value, format = 'CODE128', large, numberOnly }: Props) {
+export function BarcodeDisplay({ value, format = 'CODE128', large, numberOnly, passStyle }: Props) {
   const svgRef = useRef<SVGSVGElement>(null)
 
   useEffect(() => {
@@ -25,10 +27,18 @@ export function BarcodeDisplay({ value, format = 'CODE128', large, numberOnly }:
     }
   }, [value, format, large, numberOnly])
 
+  const wrapClass = passStyle
+    ? `${large ? styles.wrapPassLarge : styles.wrapPass} ${large ? styles.wrapLarge : ''}`
+    : large
+      ? styles.wrapLarge
+      : styles.wrap
+  const numClass = passStyle ? styles.numberPass : styles.number
+  const numOnlyClass = passStyle ? styles.numberOnlyPass : styles.numberOnly
+
   if (numberOnly) {
     return (
-      <div className={large ? styles.wrapLarge : styles.wrap}>
-        <p className={styles.numberOnly} aria-label={`Número de membresía ${value}`}>
+      <div className={wrapClass}>
+        <p className={numOnlyClass} aria-label={`Número de membresía ${value}`}>
           {value}
         </p>
       </div>
@@ -37,17 +47,17 @@ export function BarcodeDisplay({ value, format = 'CODE128', large, numberOnly }:
 
   if (format === 'QR') {
     return (
-      <div className={large ? styles.wrapLarge : styles.wrap}>
+      <div className={wrapClass}>
         <svg ref={svgRef} className={styles.qrSvg} role="img" aria-label={`Código QR ${value}`} />
-        <span className={styles.number}>{value}</span>
+        <span className={numClass}>{value}</span>
       </div>
     )
   }
 
   return (
-    <div className={large ? styles.wrapLarge : styles.wrap}>
+    <div className={wrapClass}>
       <svg ref={svgRef} className={styles.svg} role="img" aria-label={`Código de barras ${value}`} />
-      <span className={styles.number}>{value}</span>
+      <span className={numClass}>{value}</span>
     </div>
   )
 }

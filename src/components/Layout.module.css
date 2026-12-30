@@ -8,14 +8,25 @@
   background: var(--bg);
 }
 
-.shellHome,
-.shellDetail {
+.shellPremium {
   max-width: 430px;
   width: 100%;
-  background: #000;
-  color: #f5f5f7;
+  background: var(--pasu-bg, #000);
+  color: var(--pasu-fg, #f5f5f7);
   padding-left: max(env(safe-area-inset-left), 1rem);
   padding-right: max(env(safe-area-inset-right), 1rem);
+}
+
+.shellHome {
+  /* home stack */
+}
+
+.shellDetail {
+  /* pass detail */
+}
+
+.shellAdd {
+  /* add flow */
 }
 
 .header {
