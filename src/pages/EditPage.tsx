@@ -24,6 +24,9 @@ export function EditPage() {
           logoUrl: existing.logoUrl,
           memberName: existing.memberName ?? '',
           expiresAt: existing.expiresAt ?? '',
+          memberSince: existing.memberSince ?? '',
+          tier: existing.tier ?? '',
+          brandId: existing.brandId,
         }
       : null,
   )

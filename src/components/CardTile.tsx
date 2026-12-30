@@ -2,6 +2,8 @@ import { motion, useReducedMotion } from 'framer-motion'
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { pressable } from '../lib/motion'
+import { resolveCardLogo } from '../lib/brands'
+import { cardThemeStyleVars } from '../lib/cardTheme'
 import type { WalletCard } from '../types'
 import styles from './CardTile.module.css'
 
@@ -13,19 +15,20 @@ const MotionLink = motion.create(Link)
 
 export function CardTile({ card }: Props) {
   const initial = card.nickname.trim().charAt(0).toUpperCase() || '?'
+  const logoSrc = resolveCardLogo(card)
   const reduceMotion = useReducedMotion()
 
   return (
     <MotionLink
       to={`/tarjeta/${card.id}`}
       className={styles.tile}
-      style={{ '--accent': card.color } as CSSProperties}
+      style={cardThemeStyleVars(card) as CSSProperties}
       {...(reduceMotion ? {} : pressable)}
     >
       <div className={styles.accent} aria-hidden />
       <div className={styles.body}>
-        {card.logoUrl ? (
-          <img src={card.logoUrl} alt="" className={styles.logo} />
+        {logoSrc ? (
+          <img src={logoSrc} alt="" className={styles.logo} />
         ) : (
           <span className={styles.avatar}>{initial}</span>
         )}

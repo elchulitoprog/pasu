@@ -5,9 +5,12 @@ import {
   type Result,
 } from '@zxing/library'
 import { createWorker, type Worker } from 'tesseract.js'
-import type { BarcodeFormat, Category } from '../types'
+import type { BarcodeFormat, CardTheme, Category } from '../types'
 import { inferBarcodeFormat } from './barcode'
+import { inferBrandId, logoUrlForBrandId } from './brands'
+import { extractCardThemeFromImage, themeFromColor } from './cardTheme'
 import { extractCardColorsFromCanvas, resolveCardColor } from './image-colors'
+import { regionBounds, type RegionId } from './imageRegion'
 import {
   inferFromOcrText,
   isGarbageDigitRun,
@@ -17,14 +20,20 @@ import {
 
 export type ScanResult = {
   text: string
-  barcodeFormat: BarcodeFormat
+  barcodeFormat?: BarcodeFormat
+  barcodeOptional?: boolean
   merchant?: string
   nickname?: string
   color?: string
   secondaryColor?: string
+  theme?: CardTheme
   category?: Category
   memberName?: string
+  tier?: string
   expiresAt?: string
+  memberSince?: string
+  brandId?: 'latam' | 'costco' | 'lacomer'
+  logoUrl?: string
   source: 'barcode' | 'ocr'
 }
 
@@ -48,8 +57,6 @@ const multiReader = new BrowserMultiFormatReader(BARCODE_HINTS)
 
 const MAX_CANVAS_DIM = 2000
 
-type RegionId = 'full' | 'center' | 'bottom' | 'card'
-
 type Variant = {
   scale: number
   region: RegionId
@@ -60,30 +67,6 @@ function mapZxingFormat(formatName: string | undefined, text: string): BarcodeFo
   if (formatName?.includes('QR')) return 'QR'
   if (formatName?.includes('EAN_13')) return 'EAN13'
   return inferBarcodeFormat(text)
-}
-
-function regionBounds(
-  w: number,
-  h: number,
-  region: RegionId,
-): { sx: number; sy: number; sw: number; sh: number } {
-  switch (region) {
-    case 'card':
-      return { sx: w * 0.04, sy: h * 0.12, sw: w * 0.92, sh: h * 0.46 }
-    case 'center': {
-      const margin = 0.08
-      return {
-        sx: w * margin,
-        sy: h * margin,
-        sw: w * (1 - 2 * margin),
-        sh: h * (1 - 2 * margin),
-      }
-    }
-    case 'bottom':
-      return { sx: 0, sy: h * 0.38, sw: w, sh: h * 0.62 }
-    default:
-      return { sx: 0, sy: 0, sw: w, sh: h }
-  }
 }
 
 function applyEnhance(data: ImageData): void {
@@ -247,11 +230,13 @@ function mergeScan(
   barcode: BarcodeHit | null,
   ocrFields: ReturnType<typeof inferFromOcrText>,
   imageColors: ReturnType<typeof extractCardColorsFromCanvas>,
+  imageTheme: CardTheme | null,
 ): ScanResult | null {
   const ocrNumber = ocrFields.membershipNumber
   let text: string | undefined
   let source: 'barcode' | 'ocr' = 'barcode'
-  let barcodeFormat: BarcodeFormat = 'CODE128'
+  let barcodeFormat: BarcodeFormat | undefined = 'CODE128'
+  let barcodeOptional = false
 
   if (barcode && ocrNumber && shouldPreferOcrNumberOverBarcode(barcode.text, ocrNumber)) {
     text = ocrNumber
@@ -264,7 +249,8 @@ function mergeScan(
   } else if (ocrNumber) {
     text = ocrNumber
     source = 'ocr'
-    barcodeFormat = inferBarcodeFormat(ocrNumber)
+    barcodeOptional = true
+    barcodeFormat = undefined
   }
 
   if (!text) return null
@@ -277,19 +263,42 @@ function mergeScan(
           color: ocrFields.color!,
           secondaryColor: ocrFields.secondaryColor,
           category: ocrFields.category!,
+          brandId: ocrFields.brandId,
         }
       : undefined
+
+  const theme =
+    imageTheme ??
+    (imageColors
+      ? {
+          primary: imageColors.primary,
+          secondary: imageColors.secondary,
+        }
+      : null) ??
+    (merchantHint
+      ? themeFromColor(merchantHint.color, merchantHint.secondaryColor)
+      : undefined)
+
+  const primaryColor = theme?.primary ?? resolveCardColor(imageColors, merchantHint)
+  const brandId =
+    merchantHint?.brandId ?? inferBrandId(merchantHint?.merchant, merchantHint?.nickname)
 
   return {
     text,
     barcodeFormat,
+    barcodeOptional,
     merchant: merchantHint?.merchant,
     nickname: merchantHint?.nickname,
-    color: resolveCardColor(imageColors, merchantHint),
-    secondaryColor: imageColors?.secondary ?? merchantHint?.secondaryColor,
+    color: primaryColor,
+    secondaryColor: theme?.secondary ?? imageColors?.secondary ?? merchantHint?.secondaryColor,
+    theme: theme ?? themeFromColor(primaryColor, merchantHint?.secondaryColor),
     category: merchantHint?.category ?? 'Membresía',
     memberName: ocrFields.memberName,
+    tier: ocrFields.tier,
     expiresAt: ocrFields.expiresAt,
+    memberSince: ocrFields.memberSince,
+    brandId,
+    logoUrl: logoUrlForBrandId(brandId),
     source,
   }
 }
@@ -307,13 +316,14 @@ export async function decodeFromImageFile(file: File): Promise<ScanResult | null
 export async function decodeFromImageElement(img: HTMLImageElement): Promise<ScanResult | null> {
   const colorCanvas = renderVariant(img, { scale: 1, region: 'card', enhance: false })
   const imageColors = extractCardColorsFromCanvas(colorCanvas)
+  const imageTheme = extractCardThemeFromImage(img)
 
   const [barcode, ocrText] = await Promise.all([
     decodeBarcodeFromImage(img),
     runOcrOnImage(img).catch(() => ''),
   ])
   const ocrFields = inferFromOcrText(ocrText)
-  return mergeScan(barcode, ocrFields, imageColors)
+  return mergeScan(barcode, ocrFields, imageColors, imageTheme)
 }
 
 function loadImage(src: string): Promise<HTMLImageElement> {

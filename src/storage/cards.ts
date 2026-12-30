@@ -1,4 +1,4 @@
-import { DEMO_CARD, STORAGE_KEY, type WalletCard } from '../types'
+import { DEMO_CARD, DEMO_CARDS, STORAGE_KEY, type WalletCard } from '../types'
 
 function readRaw(): WalletCard[] {
   try {
@@ -39,15 +39,27 @@ export function deleteCard(id: string): WalletCard[] {
 
 export function addDemoCard(): WalletCard[] {
   const cards = readRaw()
-  if (cards.some((c) => c.number === DEMO_CARD.number)) {
-    return loadCards()
+  const now = Date.now()
+  let added = false
+  for (const template of DEMO_CARDS) {
+    if (cards.some((c) => c.number === template.number)) continue
+    cards.push({
+      ...template,
+      id: crypto.randomUUID(),
+      createdAt: now - cards.length,
+    })
+    added = true
   }
-  const card: WalletCard = {
-    ...DEMO_CARD,
-    id: crypto.randomUUID(),
-    createdAt: Date.now(),
+  if (!added) {
+    if (cards.some((c) => c.number === DEMO_CARD.number)) {
+      return loadCards()
+    }
+    cards.push({
+      ...DEMO_CARD,
+      id: crypto.randomUUID(),
+      createdAt: now,
+    })
   }
-  cards.push(card)
   saveCards(cards)
   return loadCards()
 }

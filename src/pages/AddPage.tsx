@@ -1,11 +1,12 @@
 import { useCallback, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CardForm, type CardFormValues } from '../components/CardForm'
+import { resolveCardLogo } from '../lib/brands'
 import { inferBarcodeFormat } from '../lib/barcode'
 import { decodeFromImageFile } from '../lib/scan'
 import { newCardId } from '../storage/cards'
 import { useCards } from '../hooks/useCards'
-import type { BarcodeFormat, WalletCard } from '../types'
+import type { BarcodeFormat, BrandId, CardTheme, WalletCard } from '../types'
 import styles from './AddPage.module.css'
 
 type Step = 'capture' | 'review'
@@ -19,6 +20,8 @@ function blankForm(): CardFormValues {
     category: 'Membresía',
     memberName: '',
     expiresAt: '',
+    memberSince: '',
+    tier: '',
   }
 }
 
@@ -32,9 +35,13 @@ export function AddPage() {
   const [scanning, setScanning] = useState(false)
   const [scanError, setScanError] = useState<string | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
-  const [barcodeFormat, setBarcodeFormat] = useState<BarcodeFormat>('CODE128')
+  const [barcodeFormat, setBarcodeFormat] = useState<BarcodeFormat | undefined>('CODE128')
+  const [barcodeOptional, setBarcodeOptional] = useState(false)
   const [scanSource, setScanSource] = useState<'barcode' | 'ocr' | null>(null)
   const [secondaryColor, setSecondaryColor] = useState<string | undefined>()
+  const [theme, setTheme] = useState<CardTheme | undefined>()
+  const [brandId, setBrandId] = useState<BrandId | undefined>()
+  const [logoPreview, setLogoPreview] = useState<string | undefined>()
   const [form, setForm] = useState<CardFormValues>(blankForm)
   const [showEditDetails, setShowEditDetails] = useState(false)
   const [manualNumber, setManualNumber] = useState('')
@@ -42,8 +49,12 @@ export function AddPage() {
   const resetForNewCapture = useCallback(() => {
     setForm(blankForm())
     setBarcodeFormat('CODE128')
+    setBarcodeOptional(false)
     setScanSource(null)
     setSecondaryColor(undefined)
+    setTheme(undefined)
+    setBrandId(undefined)
+    setLogoPreview(undefined)
     setShowEditDetails(false)
     setScanError(null)
   }, [])
@@ -51,8 +62,12 @@ export function AddPage() {
   const applyScanResult = useCallback(
     (result: NonNullable<Awaited<ReturnType<typeof decodeFromImageFile>>>) => {
       setBarcodeFormat(result.barcodeFormat)
+      setBarcodeOptional(Boolean(result.barcodeOptional))
       setScanSource(result.source)
       setSecondaryColor(result.secondaryColor)
+      setTheme(result.theme)
+      setBrandId(result.brandId)
+      setLogoPreview(resolveCardLogo({ brandId: result.brandId, logoUrl: result.logoUrl }))
       setForm({
         nickname: result.nickname ?? '',
         merchant: result.merchant ?? '',
@@ -61,6 +76,10 @@ export function AddPage() {
         category: result.category ?? 'Membresía',
         memberName: result.memberName ?? '',
         expiresAt: result.expiresAt ?? '',
+        memberSince: result.memberSince ?? '',
+        tier: result.tier ?? '',
+        logoUrl: result.logoUrl,
+        brandId: result.brandId,
       })
       setShowEditDetails(false)
       setStep('review')
@@ -110,22 +129,32 @@ export function AddPage() {
 
   const handleSave = (e: FormEvent) => {
     e.preventDefault()
-    if (!form.nickname.trim() || !form.merchant.trim() || !form.number.trim()) {
-      setScanError('Completa apodo, comercio y número.')
+    const nickname = form.nickname.trim() || form.merchant.trim()
+    if (!form.merchant.trim() || !form.number.trim()) {
+      setScanError('Completa comercio y número.')
+      return
+    }
+    if (!nickname) {
+      setScanError('Falta un apodo o comercio.')
       return
     }
     const card: WalletCard = {
       id: newCardId(),
-      nickname: form.nickname.trim(),
+      nickname,
       merchant: form.merchant.trim(),
       number: form.number.trim(),
-      barcodeFormat,
+      barcodeFormat: barcodeOptional ? undefined : barcodeFormat,
+      barcodeOptional,
       color: form.color,
       secondaryColor,
+      theme,
       category: form.category,
       memberName: form.memberName?.trim() || undefined,
       expiresAt: form.expiresAt?.trim() || undefined,
-      logoUrl: form.logoUrl,
+      memberSince: form.memberSince?.trim() || undefined,
+      tier: form.tier?.trim() || undefined,
+      brandId: form.brandId ?? brandId,
+      logoUrl: form.logoUrl ?? logoPreview,
       createdAt: Date.now(),
     }
     save(card)
@@ -133,6 +162,7 @@ export function AddPage() {
   }
 
   const hasScanSummary = Boolean(form.number)
+  const canQuickSave = Boolean(form.merchant.trim() && form.number.trim())
 
   return (
     <div className={styles.page}>
@@ -195,6 +225,12 @@ export function AddPage() {
           {hasScanSummary && !showEditDetails && (
             <div className={styles.summary} role="status">
               <p className={styles.summaryTitle}>Revisa los datos detectados</p>
+              {logoPreview ? (
+                <div className={styles.brandPreview}>
+                  <img src={logoPreview} alt="" className={styles.brandLogo} />
+                  <span>{form.merchant || form.nickname}</span>
+                </div>
+              ) : null}
               <dl className={styles.summaryList}>
                 <div>
                   <dt>Comercio</dt>
@@ -202,12 +238,18 @@ export function AddPage() {
                 </div>
                 <div>
                   <dt>Apodo</dt>
-                  <dd>{form.nickname || '—'}</dd>
+                  <dd>{form.nickname || form.merchant || '—'}</dd>
                 </div>
                 <div>
                   <dt>Número</dt>
                   <dd className={styles.mono}>{form.number}</dd>
                 </div>
+                {form.tier ? (
+                  <div>
+                    <dt>Nivel</dt>
+                    <dd>{form.tier}</dd>
+                  </div>
+                ) : null}
                 {form.memberName ? (
                   <div>
                     <dt>Titular</dt>
@@ -220,15 +262,23 @@ export function AddPage() {
                     <dd>{form.expiresAt}</dd>
                   </div>
                 ) : null}
+                {form.memberSince ? (
+                  <div>
+                    <dt>Miembro desde</dt>
+                    <dd>{form.memberSince}</dd>
+                  </div>
+                ) : null}
                 {scanSource ? (
                   <div>
                     <dt>Lectura</dt>
                     <dd>
-                      {barcodeFormat === 'QR'
-                        ? 'Código QR'
-                        : scanSource === 'barcode'
-                          ? 'Código de barras'
-                          : 'OCR'}
+                      {barcodeOptional
+                        ? 'Número (sin código de barras)'
+                        : barcodeFormat === 'QR'
+                          ? 'Código QR'
+                          : scanSource === 'barcode'
+                            ? 'Código de barras'
+                            : 'OCR'}
                     </dd>
                   </div>
                 ) : null}
@@ -250,7 +300,7 @@ export function AddPage() {
             </button>
           )}
 
-          <button type="submit" className={styles.primary}>
+          <button type="submit" className={styles.primary} disabled={!canQuickSave}>
             Guardar tarjeta
           </button>
           <button

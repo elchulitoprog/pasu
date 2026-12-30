@@ -23,9 +23,15 @@ export function extractCardColorsFromImageData(data: ImageData): CardColors | nu
   const { data: px, width, height } = data
   const buckets = new Map<string, { r: number; g: number; b: number; n: number; sat: number }>()
 
+  const marginX = Math.floor(width * 0.12)
+  const marginY = Math.floor(height * 0.1)
+  const innerW = width - marginX * 2
+  const innerH = height - marginY * 2
+  const sampleEndY = marginY + Math.floor(innerH * 0.72)
+
   const step = Math.max(2, Math.floor(Math.sqrt((width * height) / 4000)))
-  for (let y = 0; y < height; y += step) {
-    for (let x = 0; x < width; x += step) {
+  for (let y = marginY; y < sampleEndY; y += step) {
+    for (let x = marginX; x < marginX + innerW; x += step) {
       const i = (y * width + x) * 4
       const r = px[i]!
       const g = px[i + 1]!

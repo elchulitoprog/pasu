@@ -9,6 +9,17 @@ export const pageVariants: Variants = {
   exit: { opacity: 0, y: -6 },
 }
 
+export const detailPageVariants: Variants = {
+  initial: { opacity: 0, y: '18%' },
+  animate: { opacity: 1, y: 0 },
+  exit: { opacity: 0, y: '10%' },
+}
+
+export const detailPageTransition: Transition = {
+  duration: 0.38,
+  ease: easeOut,
+}
+
 export const pageTransition: Transition = {
   duration: 0.32,
   ease: easeOut,

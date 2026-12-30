@@ -1,6 +1,8 @@
 import { motion, useReducedMotion } from 'framer-motion'
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
+import { resolveCardLogo } from '../lib/brands'
+import { cardThemeStyleVars } from '../lib/cardTheme'
 import { easeOut, pressable } from '../lib/motion'
 import type { WalletCard } from '../types'
 import styles from './WalletStack.module.css'
@@ -53,6 +55,7 @@ export function WalletStack({ cards, fanned, onToggleFan }: Props) {
         {visible.map((card, index) => {
           const layout = stackLayout(index, visible.length, fanned)
           const initial = card.nickname.trim().charAt(0).toUpperCase() || '?'
+          const logoSrc = resolveCardLogo(card)
 
           return (
             <motion.li
@@ -69,7 +72,7 @@ export function WalletStack({ cards, fanned, onToggleFan }: Props) {
               <MotionLink
                 to={`/tarjeta/${card.id}`}
                 className={styles.cardFace}
-                style={{ '--card-accent': card.color } as CSSProperties}
+                style={cardThemeStyleVars(card) as CSSProperties}
                 onClick={(e) => {
                   if (!fanned) {
                     e.preventDefault()
@@ -81,8 +84,8 @@ export function WalletStack({ cards, fanned, onToggleFan }: Props) {
                 <div className={styles.cardTexture} aria-hidden />
                 <div className={styles.cardStripe} aria-hidden />
                 <div className={styles.cardBody}>
-                  {card.logoUrl ? (
-                    <img src={card.logoUrl} alt="" className={styles.logo} />
+                  {logoSrc ? (
+                    <img src={logoSrc} alt="" className={styles.logo} />
                   ) : (
                     <span className={styles.avatar}>{initial}</span>
                   )}

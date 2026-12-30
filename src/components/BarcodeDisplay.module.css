@@ -34,6 +34,17 @@
   color: var(--text);
 }
 
+.numberOnly {
+  margin: 0.5rem 0;
+  font-size: 1.35rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.12em;
+  text-align: center;
+  word-break: break-all;
+  color: #111;
+}
+
 .qrFallback {
   text-align: center;
   padding: 1.5rem 1rem;

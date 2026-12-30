@@ -60,8 +60,14 @@ await page.goto(`${baseUrl}/scripts/scan-harness.html`, { waitUntil: 'networkidl
 await page.waitForFunction(() => typeof window.runTest === 'function', { timeout: 120_000 })
 
 const parseResults = await page.evaluate(async () => {
-  const { extractLabeledMembershipNumber, pickBestMembershipNumber, inferMerchantFromText, shouldPreferOcrNumberOverBarcode } =
-    await import('../src/lib/scan-parse.ts')
+  const {
+    extractLabeledMembershipNumber,
+    pickBestMembershipNumber,
+    inferMerchantFromText,
+    shouldPreferOcrNumberOverBarcode,
+    extractMemberName,
+    extractTier,
+  } = await import('../src/lib/scan-parse.ts')
 
   const costcoOcr = `
 COSTCO
@@ -79,6 +85,15 @@ No. de socio
 9500000023906007
 `
 
+  const latamOcr = `
+LATAM PASS
+Gold
+EGOR KOROLEVITCH
+Nro. Socio
+400001047580
+03/28
+`
+
   return {
     costcoLabeled: extractLabeledMembershipNumber(costcoOcr),
     costcoBest: pickBestMembershipNumber(costcoOcr),
@@ -86,6 +101,11 @@ No. de socio
     preferOcrOverGarbage: shouldPreferOcrNumberOverBarcode('7900044931689302', '900044931689'),
     comerBest: pickBestMembershipNumber(comerOcr),
     comerMerchant: inferMerchantFromText(comerOcr)?.merchant,
+    latamBest: pickBestMembershipNumber(latamOcr),
+    latamMerchant: inferMerchantFromText(latamOcr)?.merchant,
+    latamNickname: inferMerchantFromText(latamOcr)?.nickname,
+    latamName: extractMemberName(latamOcr),
+    latamTier: extractTier(latamOcr),
   }
 })
 
@@ -95,7 +115,12 @@ const parseOk =
   parseResults.costcoMerchant === 'Costco' &&
   parseResults.preferOcrOverGarbage === true &&
   parseResults.comerBest === '9500000023906007' &&
-  parseResults.comerMerchant === 'La Comer'
+  parseResults.comerMerchant === 'La Comer' &&
+  parseResults.latamBest === '400001047580' &&
+  parseResults.latamMerchant === 'LATAM Pass' &&
+  parseResults.latamNickname === 'LATAM Pass Gold' &&
+  parseResults.latamName === 'EGOR KOROLEVITCH' &&
+  parseResults.latamTier === 'Gold'
 
 const imageCases =
   parseArgvCases(process.argv.slice(2)).length > 0

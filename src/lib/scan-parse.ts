@@ -1,10 +1,13 @@
 /** Pure OCR/barcode text parsing — testable without images. */
 
 const MEMBERSHIP_LABEL =
-  /(?:n[uú]mero\s+de\s+membres[ií]a|membership\s+(?:number|#|no\.?)|no\.?\s*de\s+socio|member\s*(?:id|#)|socio\s*#|membres[ií]a\s*#?)/i
+  /(?:n[uú]mero\s+de\s+membres[ií]a|n[uú]mero\s+socio|membership\s+(?:number|#|no\.?)|member\s+number|no\.?\s*de\s+socio|nro\.?\s*socio|member\s*(?:id|#)|socio\s*#|membres[ií]a\s*#?|^\s*socio\s*$)/im
 
 const EXPIRY_LABEL =
   /(?:vence|vencimiento|expira|expires?|valid\s+(?:thru|through|until)|fecha\s+de\s+vencimiento)/i
+
+const MEMBER_SINCE_LABEL =
+  /(?:miembro\s+desde|member\s+since|socio\s+desde|fecha\s+de\s+alta)/i
 
 const NAME_LABEL =
   /(?:nombre|name|titular|member\s*name|socio)/i
@@ -15,6 +18,8 @@ export type OcrExtraction = {
   membershipNumber?: string
   memberName?: string
   expiresAt?: string
+  memberSince?: string
+  tier?: string
   merchantKeyword?: string
 }
 
@@ -70,8 +75,13 @@ export function extractLabeledMembershipNumber(text: string): string | null {
       const fromNext = numberOnLine(next)
       if (fromNext && isReasonableMembershipLength(fromNext)) return fromNext
     }
-    const inline = line.match(/(?:membres[ií]a|socio|member|#)\s*[:\-]?\s*(\d{10,16})\b/i)
-    if (inline?.[1]) return inline[1]
+    const inline = line.match(
+      /(?:membres[ií]a|socio|member(?:ship)?|nro\.?|#)\s*[:\-]?\s*(\d{8,16})\b/i,
+    )
+    if (inline?.[1]) {
+      const d = digitsOnly(inline[1])
+      if (!isGarbageDigitRun(d) && d.length >= 10) return d
+    }
   }
   return null
 }
@@ -134,10 +144,23 @@ export function extractExpiry(text: string): string | null {
   return null
 }
 
+const SKIP_NAME_LINE =
+  /latam|pass|gold|platinum|black|socio|member|saldo|puntos|nro|n[uú]mero|^\d+$/i
+
+function looksLikePersonName(line: string): boolean {
+  const t = line.trim()
+  if (t.length < 4 || t.length > 48) return false
+  if (/^\d/.test(t) || SKIP_NAME_LINE.test(t)) return false
+  if (/^[A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ\s'.-]{3,}$/.test(t)) return true
+  if (/^[A-Z][a-z]+(?:\s+[A-Z][a-z]+)+$/.test(t)) return true
+  return false
+}
+
 export function extractMemberName(text: string): string | null {
   const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!
+    if (/nro\.?\s*socio/i.test(line) || MEMBERSHIP_LABEL.test(line)) continue
     if (!NAME_LABEL.test(line)) continue
     const after = line.replace(NAME_LABEL, '').replace(/[:\-]/g, '').trim()
     if (after.length >= 2 && !/^\d+$/.test(after)) return after
@@ -145,6 +168,54 @@ export function extractMemberName(text: string): string | null {
     if (next && next.length >= 2 && !/^\d{6,}$/.test(next) && !MEMBERSHIP_LABEL.test(next)) {
       return next
     }
+  }
+  for (const line of lines) {
+    if (looksLikePersonName(line)) return line
+  }
+  return null
+}
+
+const TIER_WORDS = ['black', 'platinum', 'gold', 'silver', 'elite', 'diamante', 'preferente']
+
+export function extractTier(text: string): string | null {
+  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
+  for (const line of lines) {
+    for (const tier of TIER_WORDS) {
+      const re = new RegExp(`\\b${tier}\\b`, 'i')
+      if (re.test(line)) {
+        return tier.charAt(0).toUpperCase() + tier.slice(1).toLowerCase()
+      }
+    }
+  }
+  return null
+}
+
+function extractLabeledDate(text: string, label: RegExp): string | null {
+  const lines = text.split(/\r?\n/).map((l) => l.trim())
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!
+    if (!label.test(line)) continue
+    const blob = `${line} ${lines[i + 1] ?? ''}`
+    const m =
+      blob.match(/\d{1,2}[/.-]\d{2,4}/) ??
+      blob.match(/\d{4}[/.-]\d{1,2}/)
+    if (m) return m[0]
+  }
+  return null
+}
+
+export function extractMemberSince(text: string): string | null {
+  return extractLabeledDate(text, MEMBER_SINCE_LABEL)
+}
+
+/** Short MM/YY style date on loyalty screenshots when not labeled as expiry. */
+export function extractAmbiguousShortDate(text: string): string | null {
+  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
+  for (const line of lines) {
+    if (EXPIRY_LABEL.test(line) || MEMBER_SINCE_LABEL.test(line)) continue
+    if (MEMBERSHIP_LABEL.test(line)) continue
+    const m = line.match(/^\d{1,2}\/\d{2}$/)
+    if (m) return m[0]
   }
   return null
 }
@@ -155,9 +226,31 @@ export type MerchantHint = {
   color: string
   secondaryColor?: string
   category: 'Membresía' | 'Descuento' | 'Boleto' | 'Otro'
+  brandId?: 'latam' | 'costco' | 'lacomer'
 }
 
-const MERCHANT_KEYWORDS: { pattern: RegExp; hint: MerchantHint; weight: number }[] = [
+type MerchantRule = {
+  pattern: RegExp
+  weight: number
+  hint: MerchantHint | ((text: string) => MerchantHint)
+}
+
+const MERCHANT_KEYWORDS: MerchantRule[] = [
+  {
+    pattern: /latam\s*pass|\blatam\b/i,
+    weight: 96,
+    hint: (text) => {
+      const tier = extractTier(text)
+      return {
+        merchant: 'LATAM Pass',
+        nickname: tier ? `LATAM Pass ${tier}` : 'LATAM Pass',
+        color: '#1a0a2e',
+        secondaryColor: '#c9a227',
+        category: 'Membresía',
+        brandId: 'latam',
+      }
+    },
+  },
   {
     pattern: /\bcostco\b|costco\s*wholesale/i,
     weight: 100,
@@ -167,6 +260,7 @@ const MERCHANT_KEYWORDS: { pattern: RegExp; hint: MerchantHint; weight: number }
       color: '#003366',
       secondaryColor: '#E4A826',
       category: 'Membresía',
+      brandId: 'costco',
     },
   },
   {
@@ -177,6 +271,7 @@ const MERCHANT_KEYWORDS: { pattern: RegExp; hint: MerchantHint; weight: number }
       nickname: 'Monedero Naranja',
       color: '#F57C00',
       category: 'Membresía',
+      brandId: 'lacomer',
     },
   },
   {
@@ -187,6 +282,7 @@ const MERCHANT_KEYWORDS: { pattern: RegExp; hint: MerchantHint; weight: number }
       nickname: 'Monedero Naranja',
       color: '#F57C00',
       category: 'Membresía',
+      brandId: 'lacomer',
     },
   },
   {
@@ -226,8 +322,9 @@ export function inferMerchantFromText(text: string): MerchantHint | undefined {
   let best: { hint: MerchantHint; weight: number } | undefined
   for (const entry of MERCHANT_KEYWORDS) {
     if (!entry.pattern.test(normalized)) continue
+    const hint = typeof entry.hint === 'function' ? entry.hint(text) : entry.hint
     if (!best || entry.weight > best.weight) {
-      best = { hint: entry.hint, weight: entry.weight }
+      best = { hint, weight: entry.weight }
     }
   }
   return best?.hint
@@ -237,11 +334,19 @@ export function inferFromOcrText(text: string): OcrExtraction & Partial<Merchant
   const merchantHint = inferMerchantFromText(text)
   const membershipNumber = pickBestMembershipNumber(text) ?? undefined
   const memberName = extractMemberName(text) ?? undefined
-  const expiresAt = extractExpiry(text) ?? undefined
+  const tier = extractTier(text) ?? undefined
+  let expiresAt = extractExpiry(text) ?? undefined
+  let memberSince = extractMemberSince(text) ?? undefined
+  if (!expiresAt && !memberSince) {
+    const short = extractAmbiguousShortDate(text)
+    if (short) memberSince = short
+  }
   return {
     membershipNumber,
     memberName,
     expiresAt,
+    memberSince,
+    tier,
     ...merchantHint,
   }
 }

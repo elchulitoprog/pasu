@@ -1,34 +1,41 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Link, Outlet, useLocation } from 'react-router-dom'
-import { pageTransition, pageVariants } from '../lib/motion'
+import { detailPageTransition, detailPageVariants, pageTransition, pageVariants } from '../lib/motion'
 import styles from './Layout.module.css'
 
 export function Layout() {
   const location = useLocation()
   const isHome = location.pathname === '/' || location.pathname === ''
+  const isCardDetail = /^\/tarjeta\/[^/]+$/.test(location.pathname)
   const reduceMotion = useReducedMotion()
 
+  const shellClass = isHome
+    ? `${styles.shell} ${styles.shellHome}`
+    : isCardDetail
+      ? `${styles.shell} ${styles.shellDetail}`
+      : styles.shell
+
+  const variants = isCardDetail ? detailPageVariants : pageVariants
+  const transition = isCardDetail ? detailPageTransition : pageTransition
+
   return (
-    <div className={isHome ? `${styles.shell} ${styles.shellHome}` : styles.shell}>
-      <header className={isHome ? `${styles.header} ${styles.headerHome}` : styles.header}>
-        <Link to="/" className={isHome ? `${styles.brand} ${styles.brandHome}` : styles.brand}>
-          Pasu
-        </Link>
-        {!isHome && (
+    <div className={shellClass}>
+      {!isHome && (
+        <header className={styles.header}>
           <Link to="/" className={styles.back}>
-            Inicio
+            Tarjetas
           </Link>
-        )}
-      </header>
+        </header>
+      )}
       <AnimatePresence mode="wait" initial={false}>
         <motion.main
           key={location.pathname}
-          className={isHome ? `${styles.main} ${styles.mainHome}` : styles.main}
-          variants={reduceMotion ? undefined : pageVariants}
+          className={isHome ? styles.mainHome : styles.main}
+          variants={reduceMotion ? undefined : variants}
           initial={reduceMotion ? false : 'initial'}
           animate={reduceMotion ? undefined : 'animate'}
           exit={reduceMotion ? undefined : 'exit'}
-          transition={reduceMotion ? undefined : pageTransition}
+          transition={reduceMotion ? undefined : transition}
         >
           <Outlet />
         </motion.main>

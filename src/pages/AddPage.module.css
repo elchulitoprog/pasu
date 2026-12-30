@@ -137,6 +137,21 @@
   font-size: 0.9375rem;
 }
 
+.brandPreview {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: var(--space-sm);
+}
+
+.brandLogo {
+  width: 3rem;
+  height: 2rem;
+  object-fit: contain;
+  border-radius: 0.35rem;
+  border: 1px solid var(--border);
+}
+
 .summaryList {
   margin: 0;
   display: flex;
